@@ -1,0 +1,18 @@
+---
+description: Domain purchase / Vercel go-live checklist — remind user when they ask
+alwaysApply: true
+---
+
+# When you buy the domain
+
+User will ask shortly for domain/deploy help. Walk through this checklist (also in `STRUCTURE.md`):
+
+1. Vercel → Domains → attach domain (+ www if needed)
+2. `NEXT_PUBLIC_APP_URL=https://your-domain` (Vercel env + `.env.local`)
+3. Copy all secrets from `.env.example` into Vercel — never commit `.env*`
+4. Monime webhook: `{APP_URL}/api/registry/payment/webhook` + `MONIME_WEBHOOK_SECRET`
+5. Redeploy; phone smoke: `/`, `/guest-photos`, `/admin`, `/ashobi`
+6. Admin Table QR print; Ashobi upload + codes
+7. Optional near event: `NEXT_PUBLIC_SHOW_GUEST_PHOTOS=auto`
+
+Repo: https://github.com/ishmailsd/kisheku_anniv.git

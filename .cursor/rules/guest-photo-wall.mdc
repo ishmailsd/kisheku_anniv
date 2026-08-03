@@ -1,0 +1,17 @@
+---
+description: Guest photo wall uses anonymous cookie identity — never SMS/OTP/IP
+globs: "**/guest*/**/*.{ts,tsx}"
+alwaysApply: false
+---
+
+# Guest Photo Wall Identity
+
+- **Do not** reintroduce D7/SMS/OTP or phone-based `GuestSession` fields for the photo wall.
+- Identity = httpOnly `guest_session` JWT (`GUEST_SESSION_SECRET`), subject = `GuestSession.id` (cuid).
+- Cap uploads with `GuestSession.photoCount` vs `SiteSettings.guestUploadCap` (admin-editable on `/admin/photos`; default 5). Hearts use `heartedBy: string[]` of session ids — **not** IP, **not** phone hashes.
+- Per-file size: `GUEST_UPLOAD_MAX_BYTES` = 20MB. Compress images client-side via `compressImageForUpload` before upload.
+- Reset a device’s quota via `PATCH /api/admin/sessions/[id] { resetQuota: true }` (does not delete photos).
+- Ensure session via `POST /api/guest/session` before upload/heart.
+- Table QR lives at `/admin/qr` → `/guest-photos?table=N`.
+- Public nav/teaser: `isGuestPhotosPublic()` / `NEXT_PUBLIC_SHOW_GUEST_PHOTOS`.
+- `Invitee` model / `INVITEE_CHECK_MODE` are unused by this feature unless OTP is explicitly revived.

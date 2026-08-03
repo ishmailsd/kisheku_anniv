@@ -1,0 +1,194 @@
+// ============================================================
+// Sheku & Kish Anniversary Invite — Prisma Schema (MongoDB)
+//
+// Prisma v6 (MongoDB is not yet supported in v7).
+// After any change to this file:
+//   1. npx prisma generate
+//   2. npx prisma db push   (never `prisma migrate` with MongoDB)
+// ============================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+// ── REGISTRY ────────────────────────────────────────────────
+
+model RegistryItem {
+  id              String   @id @default(auto()) @map("_id") @db.ObjectId
+  name            String
+  description     String
+  imageUrl        String? // Public GCS URL
+  category        String? // e.g. "Home", "Experience", "Fund"
+  totalPriceSLL   Float // Price in Sierra Leonean Leone
+  totalPriceUSD   Float // Price in USD
+  divisions       Int // Number of payment slots (e.g. 4)
+  pricePerSlotSLL Float // totalPriceSLL / divisions (computed on create/update)
+  pricePerSlotUSD Float // totalPriceUSD / divisions (computed on create/update)
+  isActive        Boolean  @default(true)
+  sortOrder       Int      @default(0)
+  pledges         Pledge[]
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@map("registry_items")
+}
+
+model Pledge {
+  id            String       @id @default(auto()) @map("_id") @db.ObjectId
+  item          RegistryItem @relation(fields: [itemId], references: [id])
+  itemId        String       @db.ObjectId
+  guestName     String
+  guestEmail    String
+  guestPhone    String?
+  slots         Int          @default(1) // Number of divisions this guest is covering
+  amountSLL     Float // slots × pricePerSlotSLL
+  amountUSD     Float // slots × pricePerSlotUSD
+  currency      String       @default("SLL") // "SLL" | "USD" — which currency they pay in
+  status        PledgeStatus @default(PENDING)
+  paymentRef    String? // Monime transaction reference
+  paymentMethod String? // "monime" | "manual"
+  manualNote    String? // If manual: transfer reference entered by guest
+  notes         String? // Optional message from guest
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@index([itemId])
+  @@index([status])
+  @@map("pledges")
+}
+
+enum PledgeStatus {
+  PENDING // Pledge recorded, payment not yet confirmed
+  PAID // Confirmed by Monime webhook or manually by admin
+  CANCELLED // Guest cancelled or timed out
+}
+
+// ── RSVP (DB persistence alongside the Resend email) ────────
+
+model Rsvp {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  firstName  String
+  lastName   String
+  email      String
+  phone      String? // Optional — shown to admin, never publicly exposed
+  attending  String // "yes" | "no"
+  guestCount Int?
+  mealPref   String? // "chicken" | "fish" | "vegetarian" | "vegan" | "no_preference"
+  dietary    String?
+  message    String?
+  createdAt  DateTime @default(now())
+
+  @@index([attending])
+  @@map("rsvps")
+}
+
+// ── INTERNAL NOTIFICATIONS (admin inbox — primary channel) ───
+// Every notable guest action (RSVP, pledge, photo upload) creates one of
+// these. Viewed at /admin/messages; unread count badges the admin sidebar.
+
+model AdminNotification {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  type      String // "rsvp" | "pledge" | "photo" | "system"
+  title     String // e.g. "New RSVP — Aminata Kamara (attending, 2 guests)"
+  body      String? // Longer detail, e.g. the guest's message
+  relatedId String? // ObjectId (as string) of the source Rsvp/Pledge/GuestPhoto
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([isRead, createdAt])
+  @@map("admin_notifications")
+}
+
+// ── GUEST PHOTO WALL (cookie identity — no SMS/OTP) ──────────
+// QR → /guest-photos → anonymous httpOnly cookie (uploaderId UUID).
+// Upload cap + hearts are keyed to that cookie, not IP (venue WiFi shares IPs).
+// Invitee table kept for optional future use; not required for the wall.
+
+model Invitee {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  phone       String   @unique // Normalized E.164: +23276...
+  name        String? // Optional display name
+  tableNumber String? // Table assignment
+  isVerified  Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  @@map("invitees")
+}
+
+// One row per browser cookie. Created on first visit to /guest-photos.
+model GuestSession {
+  id          String   @id @default(cuid()) @map("_id") // Also the cookie / JWT subject
+  tableNumber String? // From ?table= query on first visit (optional)
+  displayName String? // Optional name guest typed when uploading
+  photoCount  Int      @default(0) // Cap: 5 uploads per cookie
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("guest_sessions")
+}
+
+model GuestPhoto {
+  id             String   @id @default(auto()) @map("_id") @db.ObjectId
+  storagePath    String // GCS path — used for deletion
+  imageUrl       String // Public GCS URL
+  mediaType      String   @default("image") // "image" | "video"
+  thumbnailUrl   String? // Videos: client poster JPEG
+  thumbnailPath  String? // GCS path for poster (for deletion)
+  caption        String?
+  uploaderId     String // GuestSession.id from cookie — never an IP
+  displayName    String? // Optional label shown as "from …"
+  tableNumber    String?
+  heartCount     Int      @default(0)
+  heartedBy      String[] // GuestSession ids (one heart per cookie per photo)
+  isVisible      Boolean  @default(true)
+  uploadedAt     DateTime @default(now())
+
+  @@index([uploaderId])
+  @@index([isVisible, uploadedAt])
+  @@index([isVisible, heartCount])
+  @@map("guest_photos")
+}
+
+// ── ASHOBI ────────────────────────────────────────────────────
+// Ashobi content (Henna Night + Dance photos/videos) lives in GCS
+// under prefixes "ashobi/henna/" and "ashobi/dance/" — no DB model needed.
+
+model AshobiCode {
+  id         String    @id @default(auto()) @map("_id") @db.ObjectId
+  code       String    @unique // e.g. "ASHOBI-KS-072"
+  guestName  String? // Admin tracking: who holds this code
+  guestPhone String?
+  isActive   Boolean   @default(true)
+  usedAt     DateTime? // First use
+  lastUsedAt DateTime? // Most recent use (codes are reusable)
+  createdAt  DateTime  @default(now())
+
+  @@map("ashobi_codes")
+}
+
+// ── SITE SETTINGS (singleton) ────────────────────────────────
+// id is always "singleton". guestUploadCap drives photo-wall remaining quota.
+
+model SiteSettings {
+  id             String   @id @default("singleton") @map("_id")
+  guestUploadCap Int      @default(5) // Max uploads per GuestSession cookie
+  updatedAt      DateTime @updatedAt
+
+  @@map("site_settings")
+}
+
+// ── RATE LIMITING (MongoDB-backed, no external service) ──────
+
+model RateLimitEntry {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  key         String   @unique // e.g. "otp-req:+23276123456"
+  count       Int      @default(1)
+  windowStart DateTime @default(now()) // Window resets when now - windowStart > window size
+
+  @@map("rate_limit_entries")
+}

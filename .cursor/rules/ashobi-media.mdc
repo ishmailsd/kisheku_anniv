@@ -1,0 +1,14 @@
+---
+description: Ashobi media comes from GCS; placeholders only when empty
+globs: "**/ashobi*/**/*.{ts,tsx}"
+alwaysApply: false
+---
+
+# Ashobi Media
+
+- Public gallery loads `GET /api/ashobi/content` (requires `ashobi_session`).
+- Admin uploads via `/api/admin/upload` with `folder=ashobi/henna|ashobi/dance` (+ optional caption/poster).
+- List/delete: `/api/admin/ashobi-content`.
+- GCS object metadata: `role=media|poster`, `caption`, `posterPath`.
+- If GCS folders are empty, `AshobiGallery` keeps thematic Unsplash placeholders.
+- Do not put Ashobi in the public header nav (code-gated).
