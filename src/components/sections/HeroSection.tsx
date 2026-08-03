@@ -147,7 +147,15 @@ export default function HeroSection() {
         >
           <span
             className="text-sm tracking-[0.2em] uppercase"
-            style={{ fontFamily: "var(--font-cormorant), serif", color: "#fbbf24", fontWeight: 500 }}
+            style={{
+              fontFamily: "var(--font-cormorant), serif",
+              fontWeight: 600,
+              background: "linear-gradient(90deg, #fef08a 0%, #fbbf24 35%, #f59e0b 65%, #fcd34d 100%)",
+              WebkitBackgroundClip: "text",
+              WebkitTextFillColor: "transparent",
+              backgroundClip: "text",
+              filter: "drop-shadow(0 0 10px rgba(251,191,36,0.55))",
+            }}
           >
             {SITE_CONFIG.event.anniversary}
             {getOrdinalSuffix(SITE_CONFIG.event.anniversary)} Wedding Anniversary
