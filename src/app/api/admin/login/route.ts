@@ -20,6 +20,25 @@ const loginSchema = z.object({
   password: z.string().min(1),
 });
 
+/**
+ * Normalize ADMIN_PASSWORD_HASH for both local .env and Vercel.
+ * - Local Next.js .env often stores: "\$2b\$12\$...." (escaped $)
+ * - Vercel should store the raw hash: $2b$12$.... (no backslashes, no quotes)
+ * Pasting the local value into Vercel used to break login with 401.
+ */
+function normalizePasswordHash(raw: string): string {
+  let h = raw.trim();
+  if (
+    (h.startsWith('"') && h.endsWith('"')) ||
+    (h.startsWith("'") && h.endsWith("'"))
+  ) {
+    h = h.slice(1, -1);
+  }
+  // Turn \$ → $ (from local .env escaping)
+  h = h.replace(/\\\$/g, "$");
+  return h.trim();
+}
+
 export async function POST(req: NextRequest) {
   try {
     const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
@@ -37,9 +56,17 @@ export async function POST(req: NextRequest) {
     }
 
     const adminEmail = process.env.ADMIN_EMAIL;
-    const passwordHash = process.env.ADMIN_PASSWORD_HASH;
-    if (!adminEmail || !passwordHash) {
+    const passwordHashRaw = process.env.ADMIN_PASSWORD_HASH;
+    if (!adminEmail || !passwordHashRaw) {
       console.error("[admin/login] ADMIN_EMAIL / ADMIN_PASSWORD_HASH not configured");
+      return NextResponse.json({ error: "Server configuration error." }, { status: 500 });
+    }
+
+    const passwordHash = normalizePasswordHash(passwordHashRaw);
+    if (!passwordHash.startsWith("$2")) {
+      console.error(
+        "[admin/login] ADMIN_PASSWORD_HASH does not look like a bcrypt hash (expected to start with $2a$/$2b$). Check Vercel env — paste the raw hash without quotes; no need to escape $ on Vercel."
+      );
       return NextResponse.json({ error: "Server configuration error." }, { status: 500 });
     }
 
