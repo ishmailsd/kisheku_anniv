@@ -134,7 +134,7 @@ export default function Footer() {
           </footer>
         </blockquote>
 
-        {/* Hashtag */}
+        {/* Hashtags — Shekish preferred, ShekuKish also welcome */}
         <p
           style={{
             fontFamily: "var(--font-cormorant), serif",
@@ -143,7 +143,7 @@ export default function Footer() {
             letterSpacing: "0.05em",
           }}
         >
-          {SITE_CONFIG.couple.hashtag}
+          {SITE_CONFIG.couple.hashtags.join("  ·  ")}
         </p>
 
         {/* Nav Links */}
@@ -178,12 +178,33 @@ export default function Footer() {
           </a>
         )}
 
-        {/* Bottom copyright */}
+        {/* Bottom credit */}
         <p
-          className="text-xs"
-          style={{ color: "rgba(253,230,138,0.2)", fontFamily: "var(--font-lato), sans-serif" }}
+          className="max-w-md text-center text-xs leading-relaxed"
+          style={{ color: "rgba(253,230,138,0.28)", fontFamily: "var(--font-lato), sans-serif" }}
         >
           Made with love &hearts; {new Date().getFullYear()} {SITE_CONFIG.couple.combinedName}
+          <br />
+          <span style={{ color: "rgba(253,230,138,0.22)" }}>
+            by{" "}
+            <a
+              href="https://www.360softcorp.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline decoration-amber-500/25 underline-offset-2 transition-colors hover:text-amber-200/60"
+            >
+              360 Softcorp SL Ltd
+            </a>
+            {" · "}
+            <a
+              href="https://www.nurabazary.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline decoration-amber-500/25 underline-offset-2 transition-colors hover:text-amber-200/60"
+            >
+              Nura Bazary
+            </a>
+          </span>
         </p>
       </motion.div>
     </footer>

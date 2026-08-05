@@ -8,7 +8,8 @@ export const SITE_CONFIG = {
     name1: "Sheku",           // Partner 1 (shown first)
     name2: "Kish",            // Partner 2
     combinedName: "Sheku & Kish",
-    hashtag: "#ShekuKish",     // Wedding hashtag
+    hashtag: "#Shekish", // Preferred / primary
+    hashtags: ["#Shekish", "#ShekuKish"] as const, // Both — prefer Shekish first
   },
   event: {
     anniversary: 1,          // Replace: Number of years being celebrated

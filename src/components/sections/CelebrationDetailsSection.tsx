@@ -187,7 +187,7 @@ export default function CelebrationDetailsSection() {
             <div className="flex flex-col gap-3 mt-2">
               {[
                 { emoji: "🌸", text: "Floral prints and spring pastels are warmly welcomed." },
-                { emoji: "📸", text: `Share your photos using ${SITE_CONFIG.couple.hashtag}` },
+                { emoji: "📸", text: `Share your photos using ${SITE_CONFIG.couple.hashtags.join(" or ")}` },
                 { emoji: "🥂", text: "Cocktail hour begins at the ceremony end." },
                 /* Replace/add more notes as needed */
               ].map((note, i) => (
