@@ -31,6 +31,14 @@ export const metadata: Metadata = {
     title: `${SITE_CONFIG.couple.combinedName} — Anniversary Celebration`,
     description: `Join us as we celebrate ${SITE_CONFIG.event.anniversary} years of love.`,
     type: "website",
+    images: [
+      {
+        url: "/images/wedding_photos/8A2BC3D2-51DC-4E85-ACC7-E3363175EC05.JPG",
+        width: 809,
+        height: 1080,
+        alt: "A beautiful memory together",
+      },
+    ],
   },
 };
 
