@@ -222,7 +222,7 @@ export default function HeroSection() {
           animate={{ opacity: 1 }}
           transition={{ duration: 0.8, delay: 1.05 }}
         >
-          {SITE_CONFIG.event.venue.name} &nbsp;·&nbsp; {SITE_CONFIG.event.venue.address}
+          {SITE_CONFIG.event.venue.shortName} &nbsp;·&nbsp; {SITE_CONFIG.event.venue.address}
         </motion.p>
 
         {/* Countdown */}

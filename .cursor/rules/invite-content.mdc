@@ -1,0 +1,13 @@
+---
+description: Invite copy and event facts live in constants; registry gifts are DB-backed with Monime.
+alwaysApply: true
+---
+
+# Invite content
+
+- **Source of truth for public copy:** `src/lib/constants.ts` — `SITE_CONFIG`, `EVENT_SCHEDULE`, `JOURNEY_MILESTONES`.
+- Event: **28 Nov 2026**, vows **2:30 PM**, **OceanView Country Club and Resort** / short **Ocean View**, address **10 Sweds Free Avenue, Sussex Village**.
+- Journey order: Life Built Together → First Date (Sheku/Kish versions) → Proposal → Wedding → Celebrating Us. No “When We First Met”.
+- RSVP deadline (`rsvp.deadline` / `displayDeadline`) is **display-only** — never block `/api/rsvp` after that date.
+- **Registry gifts** are MongoDB items (`/admin/registry`), not `SITE_CONFIG.registry`. Payments: **Monime** Checkout + optional manual transfer; pledges track amount per item. “Orange Money” on the paper invite = payment channel, not a gift SKU.
+- Maps: `venue.mapsUrl` + `venue.mapsEmbedUrl` (coords ~8.35036, -13.232603).

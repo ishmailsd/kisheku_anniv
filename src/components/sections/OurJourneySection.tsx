@@ -108,12 +108,44 @@ export default function OurJourneySection() {
                       >
                         {milestone.title}
                       </h3>
-                      <p
-                        className="text-sm leading-relaxed"
-                        style={{ color: "rgba(253,230,138,0.7)", fontFamily: "var(--font-lato), sans-serif", fontWeight: 300 }}
-                      >
-                        {milestone.description}
-                      </p>
+                      {milestone.versions?.length ? (
+                        <div className={`flex flex-col gap-4 ${isLeft ? "md:items-end" : "md:items-start"}`}>
+                          {milestone.versions.map((version) => (
+                            <div
+                              key={version.label}
+                              className={`flex flex-col gap-1 ${isLeft ? "md:items-end md:text-right" : "md:items-start md:text-left"}`}
+                            >
+                              <span
+                                className="text-xs tracking-widest uppercase"
+                                style={{
+                                  color: "rgba(251,191,36,0.85)",
+                                  fontFamily: "var(--font-lato), sans-serif",
+                                  letterSpacing: "0.12em",
+                                }}
+                              >
+                                {version.label}
+                              </span>
+                              <p
+                                className="text-sm leading-relaxed"
+                                style={{
+                                  color: "rgba(253,230,138,0.7)",
+                                  fontFamily: "var(--font-lato), sans-serif",
+                                  fontWeight: 300,
+                                }}
+                              >
+                                {version.text}
+                              </p>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <p
+                          className="text-sm leading-relaxed"
+                          style={{ color: "rgba(253,230,138,0.7)", fontFamily: "var(--font-lato), sans-serif", fontWeight: 300 }}
+                        >
+                          {milestone.description}
+                        </p>
+                      )}
                     </div>
                   </div>
 
