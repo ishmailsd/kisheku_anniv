@@ -5,29 +5,27 @@ import { db } from "@/lib/db";
 /*
  * POST /api/registry/pledge  (public)
  *
- * Creates a PENDING pledge. Does not charge yet — call payment/initiate
- * next for Monime, or submit a manualNote for the manual path.
+ * Creates a PENDING pledge, then the client calls payment/initiate for Monime.
+ * Soft goal: pledges are always allowed even after the item target is met.
+ * Payment is Monime only (guest picks Orange / Afrimoney on Monime's page).
  *
  * Request: {
- *   itemId, guestName, guestEmail, guestPhone?, slots,
- *   currency: "SLL" | "USD", notes?, paymentMethod: "monime" | "manual",
- *   manualNote?
+ *   itemId, guestName, guestEmail, guestPhone?, slots, notes?
  * }
  * Response: { pledge: { id, amountSLL, amountUSD, slots, status, … } }
  *
- * Frontend: PledgeModal step 2/3.
+ * Frontend: PledgeModal.
  */
+
+const MAX_SHARES_PER_PLEDGE = 20;
 
 const schema = z.object({
   itemId: z.string().min(1),
   guestName: z.string().min(1).max(100),
   guestEmail: z.string().email(),
   guestPhone: z.string().max(25).optional(),
-  slots: z.coerce.number().int().min(1).max(50),
-  currency: z.enum(["SLL", "USD"]).default("SLL"),
+  slots: z.coerce.number().int().min(1).max(MAX_SHARES_PER_PLEDGE),
   notes: z.string().max(500).optional(),
-  paymentMethod: z.enum(["monime", "manual"]),
-  manualNote: z.string().max(200).optional(),
 });
 
 export async function POST(req: NextRequest) {
@@ -39,35 +37,12 @@ export async function POST(req: NextRequest) {
 
     const data = parsed.data;
 
-    // Monime Checkout currently supports SLE only — leone path required for monime
-    if (data.paymentMethod === "monime" && data.currency !== "SLL") {
-      return NextResponse.json(
-        { error: "Mobile money (Monime) is available in Leone only. Use manual transfer for USD." },
-        { status: 400 }
-      );
-    }
-
     const item = await db.registryItem.findFirst({
       where: { id: data.itemId, isActive: true },
-      include: {
-        pledges: {
-          where: { status: { in: ["PAID", "PENDING"] } },
-          select: { slots: true },
-        },
-      },
     });
 
     if (!item) {
       return NextResponse.json({ error: "Item not found." }, { status: 404 });
-    }
-
-    const slotsFilled = item.pledges.reduce((s, p) => s + p.slots, 0);
-    const remaining = item.divisions - slotsFilled;
-    if (data.slots > remaining) {
-      return NextResponse.json(
-        { error: `Only ${remaining} share${remaining === 1 ? "" : "s"} left on this item.` },
-        { status: 409 }
-      );
     }
 
     const amountSLL = data.slots * item.pricePerSlotSLL;
@@ -82,10 +57,9 @@ export async function POST(req: NextRequest) {
         slots: data.slots,
         amountSLL,
         amountUSD,
-        currency: data.currency,
+        currency: "SLL",
         status: "PENDING",
-        paymentMethod: data.paymentMethod,
-        manualNote: data.manualNote?.trim() || null,
+        paymentMethod: "monime",
         notes: data.notes?.trim() || null,
       },
     });
@@ -93,7 +67,7 @@ export async function POST(req: NextRequest) {
     await db.adminNotification.create({
       data: {
         type: "pledge",
-        title: `New pledge — ${data.guestName} · ${item.name} (${data.slots} share${data.slots > 1 ? "s" : ""}, ${data.paymentMethod})`,
+        title: `New pledge — ${data.guestName} · ${item.name} (${data.slots} share${data.slots > 1 ? "s" : ""}, monime)`,
         body: data.notes ?? null,
         relatedId: pledge.id,
       },

@@ -5,7 +5,7 @@ import { getAdminSession, unauthorized } from "@/lib/guards";
 /*
  * PATCH /api/admin/pledges/[id]
  * Request: { status: "PAID" | "CANCELLED" }
- * Confirms (or cancels) a manual / pending pledge.
+ * Confirms (or cancels) a pending Monime pledge (e.g. missed webhook).
  */
 
 export async function PATCH(

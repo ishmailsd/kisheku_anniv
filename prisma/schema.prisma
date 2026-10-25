@@ -68,7 +68,9 @@ enum PledgeStatus {
   CANCELLED // Guest cancelled or timed out
 }
 
-// ── RSVP (DB persistence alongside the Resend email) ────────
+// ── RSVP (legacy open form — homepage; not a ticket) ────────
+// Ticketed parties use InviteParty. Keep this for open-form replies /
+// "request invite" style messages until that form is retired.
 
 model Rsvp {
   id         String   @id @default(auto()) @map("_id") @db.ObjectId
@@ -85,6 +87,38 @@ model Rsvp {
 
   @@index([attending])
   @@map("rsvps")
+}
+
+// ── INVITE / TICKETING (one party = one QR) ─────────────────
+// Admin composes at send time → private /invite/<token> → WhatsApp.
+// Soft RSVP on that link; accepting shows the ticket QR.
+// Door: admin check-in scans the same URL / token.
+
+model InviteParty {
+  id             String    @id @default(auto()) @map("_id") @db.ObjectId
+  token          String    @unique // URL-safe secret (not the ObjectId)
+  displayName    String // "Aminata Kamara" or "The Sesay Family"
+  phone          String? // E.164 when possible — WhatsApp deep link
+  email          String?
+  seatsAllowed   Int       @default(1) // 1, 2, or family size
+  /** null = not yet replied; "yes" | "no" after RSVP on /invite/[token] */
+  attending      String?
+  seatsClaimed   Int? // How many are coming (≤ seatsAllowed when yes)
+  guestNames     String[]  @default([]) // Optional names of who is coming
+  mealPref       String?
+  dietary        String?
+  message        String?
+  tableNumber    String? // Seating assignment (ushers / seating chart)
+  tableNotes     String? // e.g. high chair, near stage
+  checkedInAt    DateTime?
+  checkedInCount Int       @default(0) // How many of the party have entered
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([tableNumber])
+  @@index([attending])
+  @@index([checkedInAt])
+  @@map("invite_parties")
 }
 
 // ── INTERNAL NOTIFICATIONS (admin inbox — primary channel) ───

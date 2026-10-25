@@ -9,8 +9,8 @@ import { db } from "@/lib/db";
  *     id, name, description, imageUrl, category,
  *     totalPriceSLL, totalPriceUSD, divisions,
  *     pricePerSlotSLL, pricePerSlotUSD,
- *     slotsFilled,   // PAID + PENDING slots (what's still claimable = divisions - slotsFilled)
- *     slotsPaid      // PAID slots only (shown as confirmed progress)
+ *     slotsFilled,   // PAID + PENDING (informational; soft goal — never blocks pledges)
+ *     slotsPaid      // PAID only — public progress bar / "goal reached" uses this
  *   }]
  * }
  *

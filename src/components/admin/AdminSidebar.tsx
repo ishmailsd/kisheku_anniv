@@ -3,7 +3,18 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LayoutDashboard, Mail, Users, Gift, KeyRound, LogOut, Camera, QrCode } from "lucide-react";
+import {
+  LayoutDashboard,
+  Mail,
+  Users,
+  Gift,
+  KeyRound,
+  LogOut,
+  Camera,
+  QrCode,
+  Ticket,
+  ScanLine,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /*
@@ -14,6 +25,8 @@ import { cn } from "@/lib/utils";
 const NAV_ITEMS = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
   { href: "/admin/messages", label: "Messages", icon: Mail },
+  { href: "/admin/invites", label: "Invites", icon: Ticket },
+  { href: "/admin/check-in", label: "Check-in", icon: ScanLine },
   { href: "/admin/rsvp", label: "RSVPs", icon: Users },
   { href: "/admin/registry", label: "Registry", icon: Gift },
   { href: "/admin/photos", label: "Photos", icon: Camera },

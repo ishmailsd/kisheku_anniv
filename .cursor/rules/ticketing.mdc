@@ -1,0 +1,13 @@
+---
+description: Invite parties, private ticket links, WhatsApp compose, door check-in, seating.
+alwaysApply: true
+---
+
+# Ticketing & seating
+
+- **Source of truth:** `InviteParty` (`invite_parties`) — one party = one private token = one QR.
+- **Compose at send time:** `/admin/invites` → POST `/api/admin/invites` → `wa.me` with `/invite/<token>`. Do not require a pre-loaded guest list.
+- **Guest:** `/invite/[token]` RSVP; attending=yes shows ticket QR (same URL). No OTP.
+- **Door:** `/admin/check-in` — lookup + confirm via `/api/admin/invites/check-in`. Partial check-in supported (`checkedInCount`).
+- **Seating:** `tableNumber` / `tableNotes` on the party; chart on `/admin/invites`. Table photo QR (`/admin/qr` → `/guest-photos?table=N`) is unrelated to entry tickets.
+- **Legacy:** Homepage `#rsvp` / `Rsvp` model is open-form only — not a ticket. Prefer InviteParty for entry.

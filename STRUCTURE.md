@@ -1,8 +1,11 @@
 # Project Structure — Sheku & Kish Anniversary Invite
 
-> See `PLAN.md`. **Phases 0–7 complete.** Deploy next: attach domain on Vercel, set `NEXT_PUBLIC_APP_URL`, optional `MONIME_WEBHOOK_SECRET`.
+> See `PLAN.md`. **Phases 0–7 complete** + registry Monime-only/soft goals + invite ticketing.
+> Deploy: attach domain on Vercel, set `NEXT_PUBLIC_APP_URL`, optional `MONIME_WEBHOOK_SECRET`.
 > Guest photo wall: anonymous httpOnly cookie; admin-editable upload cap; **20MB**/file.
-> Ashobi: code-gated; real media from GCS (`ashobi/henna/`, `ashobi/dance/`) with thematic placeholders until uploaded.
+> Ashobi: code-gated; GCS `ashobi/henna/`, `ashobi/dance/`.
+> **Ticketing:** compose-at-send `/admin/invites` → `/invite/<token>` RSVP + QR → `/admin/check-in`.
+> **Registry:** Monime only (soft goals); upsert targets via `scripts/upsert-registry-targets.mjs`.
 
 ## Stack
 - **Framework:** Next.js 16 (App Router) · `src/proxy.ts` (admin auth)
@@ -10,7 +13,8 @@
 - **Fonts:** Great Vibes · Cormorant Garamond · Lato
 - **Database:** MongoDB Atlas + Prisma v6
 - **Storage:** GCS (`GCS_SERVICE_ACCOUNT_JSON` + `GCS_BUCKET_NAME`)
-- **Payments:** Monime Checkout Sessions
+- **Payments:** Monime Checkout only (Orange/Afrimoney on Monime; card later after KYC)
+- **Ticketing:** `InviteParty` private links + WhatsApp compose + door check-in + seating
 - **Guest photos:** cookie JWT 7d · cap via `SiteSettings`
 - **Ashobi:** code → 72h cookie · GCS list via `/api/ashobi/content`
 - **Deploy:** Vercel
@@ -21,39 +25,37 @@
 
 ```
 kisheku-invite/
-├── prisma/schema.prisma          # + SiteSettings singleton
+├── prisma/schema.prisma          # + InviteParty + SiteSettings
+├── scripts/upsert-registry-targets.mjs
 ├── PLAN.md / STRUCTURE.md
-├── .env.example                  # includes NEXT_PUBLIC_SHOW_GUEST_PHOTOS
+├── .env.example
 └── src/
     ├── proxy.ts
     ├── app/
-    │   ├── page.tsx              # Invite + GuestPhotoTeaser (feature-flagged)
-    │   ├── guest-photos/         # Cookie session + wall + compress-on-upload
-    │   ├── ashobi/               # Gate or gallery
+    │   ├── page.tsx              # Public invite (legacy #rsvp still open-form)
+    │   ├── invite/[token]/       # Private RSVP + ticket QR
+    │   ├── guest-photos/
+    │   ├── ashobi/
     │   ├── admin/(panel)/
-    │   │   ├── photos/           # Moderate + upload cap + session reset
-    │   │   ├── qr/               # Table QR print
-    │   │   ├── ashobi/           # Codes + AshobiUploadForm (GCS)
+    │   │   ├── invites/          # Compose + WhatsApp + seating chart
+    │   │   ├── check-in/         # Door scanner / paste URL
+    │   │   ├── registry/         # Soft-goal items + pending Monime pledges
+    │   │   ├── qr/               # Table photo-wall QRs (not entry tickets)
     │   │   └── …
     │   └── api/
-    │       ├── guest/            # session, upload, photos, heart
+    │       ├── invite/[token]/   # GET/PATCH guest ticket RSVP
+    │       ├── registry/         # public list + pledge (Monime) + payment/*
+    │       ├── guest/
     │       ├── ashobi/
-    │       │   ├── verify/
-    │       │   └── content/      # GET — session-gated GCS list
     │       └── admin/
-    │           ├── settings/     # guestUploadCap
-    │           ├── sessions/     # list + resetQuota
-    │           ├── ashobi-content/ # list/delete GCS ashobi media
-    │           ├── upload/       # registry + ashobi folders (+ caption/poster)
+    │           ├── invites/      # CRUD + lookup + check-in
     │           └── …
     ├── components/
-    │   ├── admin/AshobiUploadForm.tsx
-    │   ├── ashobi/AshobiGate.tsx, AshobiGallery.tsx
-    │   └── sections/GuestPhotoTeaser.tsx
+    │   ├── registry/PledgeModal.tsx  # Monime only
+    │   └── …
     └── lib/
-        ├── guest.ts, features.ts, compressImage.ts
-        ├── storage.ts            # upload + list + meta (caption/poster)
-        └── session.ts, guards.ts, payment.ts, …
+        ├── invite.ts             # token, wa.me, public shape
+        ├── payment.ts, guest.ts, session.ts, …
 ```
 
 ---

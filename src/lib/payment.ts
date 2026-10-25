@@ -18,13 +18,12 @@ import { createHmac, timingSafeEqual, randomUUID } from "crypto";
  *
  * Currency note (Monime docs, Aug 2025 API):
  *   Checkout line-item currency currently supports 'SLE' (Leone) in minor units
- *   (1 SLE = 100). Our registry still shows SLL + USD for guests; Monime
- *   charges use the SLE/SLL leone amount × 100. USD pledges need FX or manual
- *   path until Monime documents USD support.
+ *   (1 SLE = 100). Registry UI still shows SLL + USD for guests; Monime
+ *   charges use the leone amount × 100. Card may be enabled later after Monime KYC.
  *
- * Frontend (Phase 4 PledgeModal):
- *   POST /api/registry/payment/initiate { pledgeId } → { paymentUrl, sessionId }
- *   → window.location.href = paymentUrl
+ * Frontend (PledgeModal — Monime only):
+ *   POST /api/registry/pledge → POST /api/registry/payment/initiate { pledgeId }
+ *   → { paymentUrl, sessionId } → redirect; guest picks Orange / Afrimoney on Monime
  *   → successUrl lands back on the invite; webhook marks pledge PAID
  */
 

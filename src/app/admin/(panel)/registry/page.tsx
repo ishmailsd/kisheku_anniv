@@ -369,11 +369,11 @@ export default function AdminRegistryPage() {
         </div>
       )}
 
-      {/* Pending pledges — confirm manual / stuck payments */}
+      {/* Pending pledges — confirm stuck Monime payments if webhook/return missed */}
       <section className="space-y-3 pt-4">
         <h2 className="font-serif text-xl text-amber-200">Pending pledges</h2>
         {pendingPledges.length === 0 ? (
-          <p className="text-sm text-amber-100/40">No pending pledges.</p>
+          <p className="text-sm text-amber-100/40">No pending Monime pledges.</p>
         ) : (
           <div className="space-y-2">
             {pendingPledges.map((p) => (

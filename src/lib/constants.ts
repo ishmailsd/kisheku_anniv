@@ -39,18 +39,14 @@ export const SITE_CONFIG = {
     displayDeadline: "November 14, 2026",
     maxPlusOne: 1,
   },
-  // Shown when a guest chooses "Manual transfer" instead of Monime
-  manualPayment: {
-    orangeMoney: "076 XXX XXXX", // Replace with real wallet when ready
-    afrimoney: "077 XXX XXXX",
-    accountName: "Sheku & Kish",
-    instructions:
-      "Send the exact amount, then enter your transfer reference below so we can confirm your gift.",
-  },
   /**
    * Reference list only — live registry cards come from MongoDB (/admin/registry).
-   * Guests pay via Monime (mobile money) or manual transfer; pledges track donations per item.
-   * "Orange Money" on the printed invite = payment channel, not a gift item.
+   * Guests pay via Monime Checkout only (Orange / Afrimoney on Monime; card later after KYC).
+   * Soft goals — contributions stay open after the target is met.
+   * Targets (leone = new SLE scale stored in totalPriceSLL fields):
+   *   Weekend Getaway — 24,000 / $1,000
+   *   Concert — 12,000 / $500
+   *   Dinner for Two — 12,000 / $500
    */
   registry: [
     {

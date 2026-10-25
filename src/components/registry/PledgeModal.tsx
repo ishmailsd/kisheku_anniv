@@ -2,18 +2,15 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { X, Smartphone, Banknote, CheckCircle2, Loader2 } from "lucide-react";
-import { SITE_CONFIG } from "@/lib/constants";
-import { cn } from "@/lib/utils";
+import { X, Smartphone, Loader2 } from "lucide-react";
 
 /*
- * 3-step pledge modal (portal):
- *   1) Choose shares
+ * 3-step pledge modal (portal) — Monime only:
+ *   1) Choose shares (soft goal — always allowed)
  *   2) Guest details
- *   3) Pay with Monime (SLL) or Manual transfer
+ *   3) Pay with Monime → redirect (guest picks Orange / Afrimoney on Monime)
  *
- * Monime: POST /api/registry/pledge → POST /api/registry/payment/initiate → redirect
- * Manual: POST pledge with paymentMethod manual → show transfer instructions
+ * POST /api/registry/pledge → POST /api/registry/payment/initiate → redirect
  */
 
 export interface PledgeItem {
@@ -21,6 +18,7 @@ export interface PledgeItem {
   name: string;
   divisions: number;
   slotsFilled: number;
+  slotsPaid: number;
   pricePerSlotSLL: number;
   pricePerSlotUSD: number;
 }
@@ -31,19 +29,20 @@ interface PledgeModalProps {
   onComplete: () => void;
 }
 
-type Step = "slots" | "details" | "pay" | "manual_done";
+type Step = "slots" | "details" | "pay";
 
-export default function PledgeModal({ item, onClose, onComplete }: PledgeModalProps) {
+/** Soft max per pledge so a single guest cannot claim absurd share counts. */
+const MAX_SHARES_PER_PLEDGE = 20;
+
+export default function PledgeModal({ item, onClose }: PledgeModalProps) {
   const [mounted, setMounted] = useState(false);
   const [step, setStep] = useState<Step>("slots");
-  const remaining = Math.max(0, item.divisions - item.slotsFilled);
+  const goalReached = item.slotsPaid >= item.divisions;
   const [slots, setSlots] = useState(1);
   const [guestName, setGuestName] = useState("");
   const [guestEmail, setGuestEmail] = useState("");
   const [guestPhone, setGuestPhone] = useState("");
   const [notes, setNotes] = useState("");
-  const [currency, setCurrency] = useState<"SLL" | "USD">("SLL");
-  const [manualNote, setManualNote] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -58,56 +57,35 @@ export default function PledgeModal({ item, onClose, onComplete }: PledgeModalPr
   const amountSLL = slots * item.pricePerSlotSLL;
   const amountUSD = slots * item.pricePerSlotUSD;
 
-  const createPledge = async (paymentMethod: "monime" | "manual") => {
-    const res = await fetch("/api/registry/pledge", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        itemId: item.id,
-        guestName,
-        guestEmail,
-        guestPhone: guestPhone || undefined,
-        slots,
-        currency: paymentMethod === "monime" ? "SLL" : currency,
-        notes: notes || undefined,
-        paymentMethod,
-        manualNote: paymentMethod === "manual" ? manualNote || undefined : undefined,
-      }),
-    });
-    const json = await res.json();
-    if (!res.ok) throw new Error(json.error ?? "Could not create pledge.");
-    return json.pledge as { id: string };
-  };
-
   const payWithMonime = async () => {
     setLoading(true);
     setError("");
     try {
-      const pledge = await createPledge("monime");
+      const pledgeRes = await fetch("/api/registry/pledge", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          itemId: item.id,
+          guestName,
+          guestEmail,
+          guestPhone: guestPhone || undefined,
+          slots,
+          notes: notes || undefined,
+        }),
+      });
+      const pledgeJson = await pledgeRes.json();
+      if (!pledgeRes.ok) throw new Error(pledgeJson.error ?? "Could not create pledge.");
+
       const res = await fetch("/api/registry/payment/initiate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ pledgeId: pledge.id }),
+        body: JSON.stringify({ pledgeId: pledgeJson.pledge.id }),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error ?? "Could not start payment.");
       window.location.href = json.paymentUrl;
     } catch (err) {
       setError(err instanceof Error ? err.message : "Payment failed.");
-      setLoading(false);
-    }
-  };
-
-  const submitManual = async () => {
-    setLoading(true);
-    setError("");
-    try {
-      await createPledge("manual");
-      setStep("manual_done");
-      onComplete();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save pledge.");
-    } finally {
       setLoading(false);
     }
   };
@@ -136,8 +114,11 @@ export default function PledgeModal({ item, onClose, onComplete }: PledgeModalPr
         {step === "slots" && (
           <div className="space-y-4">
             <p className="text-sm text-amber-100/60">
-              {remaining} share{remaining === 1 ? "" : "s"} left · SLL{" "}
-              {item.pricePerSlotSLL.toLocaleString()} (${item.pricePerSlotUSD.toLocaleString()}) each
+              {goalReached
+                ? "Goal reached — still accepting gifts."
+                : `${item.slotsPaid} of ${item.divisions} shares confirmed`}
+              {" · "}
+              SLL {item.pricePerSlotSLL.toLocaleString()} (${item.pricePerSlotUSD.toLocaleString()}) each
             </p>
             <label className="form-label" htmlFor="slots">
               How many shares?
@@ -146,20 +127,17 @@ export default function PledgeModal({ item, onClose, onComplete }: PledgeModalPr
               id="slots"
               type="number"
               min={1}
-              max={remaining}
+              max={MAX_SHARES_PER_PLEDGE}
               className="form-input"
               value={slots}
-              onChange={(e) => setSlots(Math.min(remaining, Math.max(1, Number(e.target.value) || 1)))}
+              onChange={(e) =>
+                setSlots(Math.min(MAX_SHARES_PER_PLEDGE, Math.max(1, Number(e.target.value) || 1)))
+              }
             />
             <p className="text-amber-200">
               Total: SLL {amountSLL.toLocaleString()} · ${amountUSD.toLocaleString()}
             </p>
-            <button
-              type="button"
-              className="glass-btn w-full"
-              disabled={remaining < 1}
-              onClick={() => setStep("details")}
-            >
+            <button type="button" className="glass-btn w-full" onClick={() => setStep("details")}>
               Continue
             </button>
           </div>
@@ -224,7 +202,11 @@ export default function PledgeModal({ item, onClose, onComplete }: PledgeModalPr
               />
             </div>
             <div className="flex gap-2 pt-2">
-              <button type="button" className="glass-btn glass-btn-white !px-4 !py-2 !text-sm" onClick={() => setStep("slots")}>
+              <button
+                type="button"
+                className="glass-btn glass-btn-white !px-4 !py-2 !text-sm"
+                onClick={() => setStep("slots")}
+              >
                 Back
               </button>
               <button type="submit" className="glass-btn flex-1 !py-2 !text-sm">
@@ -240,6 +222,9 @@ export default function PledgeModal({ item, onClose, onComplete }: PledgeModalPr
               {guestName} · {slots} share{slots > 1 ? "s" : ""} · SLL {amountSLL.toLocaleString()} / $
               {amountUSD.toLocaleString()}
             </p>
+            <p className="text-xs text-amber-100/45">
+              You&apos;ll be redirected to Monime to pay with Orange Money or Afrimoney.
+            </p>
 
             {error && <p className="form-error">{error}</p>}
 
@@ -250,75 +235,15 @@ export default function PledgeModal({ item, onClose, onComplete }: PledgeModalPr
               className="glass-btn flex w-full items-center justify-center gap-2 disabled:opacity-50"
             >
               {loading ? <Loader2 size={16} className="animate-spin" /> : <Smartphone size={16} />}
-              Pay with Monime (mobile money · Leone)
+              Pay with Monime
             </button>
 
-            <div className="relative py-2 text-center text-[11px] uppercase tracking-widest text-amber-100/35">
-              or transfer manually
-            </div>
-
-            <div className="glass space-y-2 rounded-2xl p-4 text-sm text-amber-100/70">
-              <p className="flex items-center gap-2 text-amber-200">
-                <Banknote size={15} /> {SITE_CONFIG.manualPayment.accountName}
-              </p>
-              <p>Orange Money: {SITE_CONFIG.manualPayment.orangeMoney}</p>
-              <p>Afrimoney: {SITE_CONFIG.manualPayment.afrimoney}</p>
-              <p className="text-xs text-amber-100/45">{SITE_CONFIG.manualPayment.instructions}</p>
-
-              <div className="flex gap-2 pt-1">
-                {(["SLL", "USD"] as const).map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    onClick={() => setCurrency(c)}
-                    className={cn(
-                      "rounded-full border px-3 py-1 text-xs",
-                      currency === c
-                        ? "border-amber-500/50 bg-amber-500/20 text-amber-200"
-                        : "border-white/10 text-amber-100/50"
-                    )}
-                  >
-                    {c}
-                  </button>
-                ))}
-              </div>
-
-              <label className="form-label" htmlFor="manualNote">
-                Transfer reference (optional)
-              </label>
-              <input
-                id="manualNote"
-                className="form-input"
-                placeholder="e.g. Orange Money receipt #"
-                value={manualNote}
-                onChange={(e) => setManualNote(e.target.value)}
-              />
-
-              <button
-                type="button"
-                disabled={loading}
-                onClick={submitManual}
-                className="glass-btn glass-btn-white mt-2 w-full !py-2 !text-sm disabled:opacity-50"
-              >
-                I&apos;ve transferred — notify the couple
-              </button>
-            </div>
-
-            <button type="button" className="text-xs text-amber-100/40 hover:text-amber-100/70" onClick={() => setStep("details")}>
+            <button
+              type="button"
+              className="text-xs text-amber-100/40 hover:text-amber-100/70"
+              onClick={() => setStep("details")}
+            >
               ← Back
-            </button>
-          </div>
-        )}
-
-        {step === "manual_done" && (
-          <div className="space-y-4 py-4 text-center">
-            <CheckCircle2 className="mx-auto text-amber-300" size={36} />
-            <p className="font-serif text-xl text-amber-200">Thank you!</p>
-            <p className="text-sm text-amber-100/60">
-              We&apos;ve recorded your pledge. Once your transfer is confirmed, your shares will show as gifted.
-            </p>
-            <button type="button" className="glass-btn w-full" onClick={onClose}>
-              Close
             </button>
           </div>
         )}

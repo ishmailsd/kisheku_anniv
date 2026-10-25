@@ -7,7 +7,8 @@ import { Gift, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
 import PledgeModal, { type PledgeItem } from "@/components/registry/PledgeModal";
 
 /*
- * Registry section — product cards + PledgeModal (Monime / manual).
+ * Registry section — product cards + PledgeModal (Monime only).
+ * Soft goals: contribute stays open after the target; copy notes goal reached.
  * On return from Monime (?txRef=pledgeId#registry), verifies payment status.
  */
 
@@ -17,7 +18,6 @@ interface RegistryItem extends PledgeItem {
   category: string | null;
   totalPriceSLL: number;
   totalPriceUSD: number;
-  slotsPaid: number;
 }
 
 type ReturnStatus = "idle" | "checking" | "successful" | "pending" | "failed";
@@ -89,7 +89,7 @@ export default function RegistrySection() {
           <h2 className="font-script text-5xl text-amber-200 md:text-6xl">With Grateful Hearts</h2>
           <p className="mx-auto mt-4 max-w-xl text-amber-100/60">
             Your presence is the greatest gift. If you&apos;d like to bless us further, you can
-            contribute toward any of these — in full, or by covering one or more shares.
+            contribute toward any of these — pay securely with Monime (Orange Money or Afrimoney).
           </p>
         </motion.div>
 
@@ -136,8 +136,12 @@ export default function RegistrySection() {
         ) : (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {items.map((item, i) => {
-              const progress = Math.min(100, Math.round((item.slotsFilled / item.divisions) * 100));
-              const fullyFunded = item.slotsFilled >= item.divisions;
+              // Progress uses confirmed (PAID) shares only — abandoned checkouts don't inflate the bar.
+              const progress = Math.min(
+                100,
+                Math.round((item.slotsPaid / Math.max(1, item.divisions)) * 100)
+              );
+              const goalReached = item.slotsPaid >= item.divisions;
 
               return (
                 <motion.div
@@ -182,19 +186,18 @@ export default function RegistrySection() {
                         />
                       </div>
                       <p className="mt-1.5 text-[11px] text-amber-100/45">
-                        {fullyFunded
-                          ? "Fully gifted — thank you!"
-                          : `${item.slotsFilled} of ${item.divisions} shares gifted · SLL ${item.pricePerSlotSLL.toLocaleString()} ($${item.pricePerSlotUSD.toLocaleString()}) per share`}
+                        {goalReached
+                          ? "Goal reached — still accepting gifts"
+                          : `${progress}% · ${item.slotsPaid} of ${item.divisions} shares · SLL ${item.pricePerSlotSLL.toLocaleString()} ($${item.pricePerSlotUSD.toLocaleString()}) per share`}
                       </p>
                     </div>
 
                     <button
                       type="button"
-                      disabled={fullyFunded}
                       onClick={() => setActiveItem(item)}
-                      className="glass-btn mt-auto w-full !py-2.5 !text-sm disabled:cursor-not-allowed disabled:opacity-50"
+                      className="glass-btn mt-auto w-full !py-2.5 !text-sm"
                     >
-                      {fullyFunded ? "Fully gifted" : "Contribute"}
+                      Contribute
                     </button>
                   </div>
                 </motion.div>
