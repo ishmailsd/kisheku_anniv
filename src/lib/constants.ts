@@ -43,10 +43,8 @@ export const SITE_CONFIG = {
    * Reference list only — live registry cards come from MongoDB (/admin/registry).
    * Guests pay via Monime Checkout only (Orange / Afrimoney on Monime; card later after KYC).
    * Soft goals — contributions stay open after the target is met.
-   * Targets (leone = new SLE scale stored in totalPriceSLL fields):
-   *   Weekend Getaway — 24,000 / $1,000
-   *   Concert — 12,000 / $500
-   *   Dinner for Two — 12,000 / $500
+   * Official live set (see registryCanonical.ts / Admin sync): Mozza getaway,
+   * Concert, Dinner for Two — not Tokeh, not physical SKUs.
    */
   registry: [
     {

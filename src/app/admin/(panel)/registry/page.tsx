@@ -58,8 +58,10 @@ export default function AdminRegistryPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
+  const [syncing, setSyncing] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
+  const [syncMsg, setSyncMsg] = useState("");
   const [pendingPledges, setPendingPledges] = useState<
     Array<{
       id: string;
@@ -173,6 +175,38 @@ export default function AdminRegistryPage() {
       body: JSON.stringify({ isActive: !item.isActive }),
     });
     await load();
+  };
+
+  /** Keep only Mozza getaway · Concert · Dinner for Two; remove old seed SKUs. */
+  const syncOfficialThree = async () => {
+    if (
+      !confirm(
+        "Reset registry to the official 3 gifts?\n\n• Weekend Getaway — Mozza Resort\n• Concert\n• Dinner for Two\n\nOther items (Tokeh, dinner for twelve, cloth, mixer, album, blessing fund, etc.) will be deleted if they have no pledges, or deactivated if they do."
+      )
+    ) {
+      return;
+    }
+    setSyncing(true);
+    setSyncMsg("");
+    try {
+      const res = await fetch("/api/admin/registry/sync", { method: "POST" });
+      const json = await res.json();
+      if (!res.ok) {
+        setSyncMsg(json.error ?? "Sync failed.");
+        return;
+      }
+      const bits = [
+        json.removed?.length ? `removed ${json.removed.length}` : null,
+        json.deactivated?.length ? `deactivated ${json.deactivated.length}` : null,
+        `kept ${json.items?.length ?? 3}`,
+      ].filter(Boolean);
+      setSyncMsg(`Synced — ${bits.join(", ")}.`);
+      await load();
+    } catch {
+      setSyncMsg("Network error during sync.");
+    } finally {
+      setSyncing(false);
+    }
   };
 
   const uploadImage = async (file: File) => {
@@ -307,10 +341,21 @@ export default function AdminRegistryPage() {
         <div>
           <h1 className="font-serif text-3xl text-amber-200">Registry</h1>
           <p className="text-sm text-amber-100/50">{items.length} items</p>
+          {syncMsg && <p className="mt-1 text-xs text-amber-300/80">{syncMsg}</p>}
         </div>
-        <button onClick={openCreate} className="glass-btn !px-4 !py-2 !text-sm">
-          <Plus size={15} /> New Item
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={syncOfficialThree}
+            disabled={syncing}
+            className="glass-btn glass-btn-white !px-4 !py-2 !text-sm disabled:opacity-50"
+          >
+            {syncing ? "Syncing…" : "Reset to official 3 gifts"}
+          </button>
+          <button type="button" onClick={openCreate} className="glass-btn !px-4 !py-2 !text-sm">
+            <Plus size={15} /> New Item
+          </button>
+        </div>
       </header>
 
       {loading ? (
