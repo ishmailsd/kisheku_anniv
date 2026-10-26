@@ -43,8 +43,8 @@ export const SITE_CONFIG = {
    * Reference list only — live registry cards come from MongoDB (/admin/registry).
    * Guests pay via Monime Checkout only (Orange / Afrimoney on Monime; card later after KYC).
    * Soft goals — contributions stay open after the target is met.
-   * Official live set (see registryCanonical.ts / Admin sync): Mozza getaway,
-   * Concert, Dinner for Two — not Tokeh, not physical SKUs.
+   * Official live set (registryCanonical / Admin sync): Mozza · Concert · Dinner —
+   * Le 100/share, leone-only. Public site: https://shekish.com
    */
   registry: [
     {

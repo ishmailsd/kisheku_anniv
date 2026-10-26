@@ -75,7 +75,7 @@ kisheku-invite/
 > Ask the agent: “walk me through domain / deploy” — use this checklist.
 
 1. **Vercel** → Project → **Domains** → attach the purchased domain (and `www` if wanted).
-2. Set **`NEXT_PUBLIC_APP_URL=https://your-domain`** (no trailing slash) in Vercel env + local `.env.local`.
+2. Set **`NEXT_PUBLIC_APP_URL=https://shekish.com`** (no trailing slash) in Vercel env + local `.env.local`.
 3. Paste all secrets from `.env.example` into Vercel (GCS JSON, Monime, `*_SESSION_SECRET`, `ADMIN_PASSWORD_HASH`, `DATABASE_URL`, etc.). Never commit `.env` / `.env.local`.
 4. **Monime webhook** (optional until payments go live): URL `{APP_URL}/api/registry/payment/webhook` + `MONIME_WEBHOOK_SECRET`.
 5. Redeploy after env changes.

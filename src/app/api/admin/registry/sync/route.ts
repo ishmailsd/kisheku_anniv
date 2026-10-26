@@ -3,16 +3,17 @@ import { db } from "@/lib/db";
 import { getAdminSession, unauthorized } from "@/lib/guards";
 import {
   CANONICAL_REGISTRY_ITEMS,
+  SHARE_PRICE_LEONES,
   isCanonicalRegistryName,
 } from "@/lib/registryCanonical";
 
 /*
  * POST /api/admin/registry/sync
  *
- * Resets the public registry to the official 3 gifts:
+ * Resets the public registry to the official 3 gifts (leone-only, Le 100 / share):
  *   Weekend Getaway — Mozza Resort · Concert · Dinner for Two
- * Renames mismatches (e.g. Tokeh → Mozza, Dinner for Twelve → Two),
- * sets thematic images + soft-goal prices, deletes (or deactivates) everything else.
+ * Renames mismatches, sets thematic images + soft-goal prices,
+ * deletes (or deactivates) everything else.
  *
  * Frontend: /admin/registry “Reset to official 3 gifts” button.
  */
@@ -29,17 +30,15 @@ export async function POST() {
 
   for (const target of CANONICAL_REGISTRY_ITEMS) {
     const found = existing.find((i) => target.match.test(i.name));
-    const pricePerSlotSLL = target.totalPriceSLL / target.divisions;
-    const pricePerSlotUSD = target.totalPriceUSD / target.divisions;
     const data = {
       name: target.name,
       description: target.description,
       category: target.category,
       totalPriceSLL: target.totalPriceSLL,
-      totalPriceUSD: target.totalPriceUSD,
+      totalPriceUSD: 0,
       divisions: target.divisions,
-      pricePerSlotSLL,
-      pricePerSlotUSD,
+      pricePerSlotSLL: SHARE_PRICE_LEONES,
+      pricePerSlotUSD: 0,
       isActive: true,
       sortOrder: target.sortOrder,
       imageUrl: target.imageUrl,

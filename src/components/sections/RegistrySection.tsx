@@ -174,8 +174,8 @@ export default function RegistrySection() {
                     </div>
 
                     <p className="text-amber-200">
-                      <span className="font-serif text-lg">SLL {item.totalPriceSLL.toLocaleString()}</span>
-                      <span className="text-sm text-amber-100/50"> · ${item.totalPriceUSD.toLocaleString()}</span>
+                      <span className="font-serif text-lg">Le {item.totalPriceSLL.toLocaleString()}</span>
+                      <span className="text-sm text-amber-100/50"> goal</span>
                     </p>
 
                     <div>
@@ -188,7 +188,7 @@ export default function RegistrySection() {
                       <p className="mt-1.5 text-[11px] text-amber-100/45">
                         {goalReached
                           ? "Goal reached — still accepting gifts"
-                          : `${progress}% · ${item.slotsPaid} of ${item.divisions} shares · SLL ${item.pricePerSlotSLL.toLocaleString()} ($${item.pricePerSlotUSD.toLocaleString()}) per share`}
+                          : `${progress}% · ${item.slotsPaid} of ${item.divisions} shares · Le ${item.pricePerSlotSLL.toLocaleString()} each`}
                       </p>
                     </div>
 

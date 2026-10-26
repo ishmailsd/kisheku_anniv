@@ -17,7 +17,8 @@ import { db } from "@/lib/db";
  * Frontend: PledgeModal.
  */
 
-const MAX_SHARES_PER_PLEDGE = 20;
+/** Enough for a full getaway goal (240 × Le 100) in one gift if desired. */
+const MAX_SHARES_PER_PLEDGE = 300;
 
 const schema = z.object({
   itemId: z.string().min(1),

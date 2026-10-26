@@ -8,7 +8,7 @@ alwaysApply: true
 User will ask shortly for domain/deploy help. Walk through this checklist (also in `STRUCTURE.md`):
 
 1. Vercel → Domains → attach domain (+ www if needed)
-2. `NEXT_PUBLIC_APP_URL=https://your-domain` (Vercel env + `.env.local`)
+2. `NEXT_PUBLIC_APP_URL=https://shekish.com` (Vercel env + `.env.local`) — never leave as localhost on Vercel
 3. Copy all secrets from `.env.example` into Vercel — never commit `.env*`
 4. Monime webhook: `{APP_URL}/api/registry/payment/webhook` + `MONIME_WEBHOOK_SECRET`
 5. Redeploy; phone smoke: `/`, `/guest-photos`, `/admin`, `/ashobi`

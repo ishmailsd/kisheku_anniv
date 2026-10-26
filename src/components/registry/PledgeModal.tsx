@@ -3,14 +3,13 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { X, Smartphone, Loader2 } from "lucide-react";
+import { SHARE_PRICE_LEONES } from "@/lib/registryCanonical";
 
 /*
- * 3-step pledge modal (portal) — Monime only:
- *   1) Choose shares (soft goal — always allowed)
+ * 3-step pledge modal (portal) — Monime only, leone-only:
+ *   1) Choose shares (Le 100 each) → live total
  *   2) Guest details
- *   3) Pay with Monime → redirect (guest picks Orange / Afrimoney on Monime)
- *
- * POST /api/registry/pledge → POST /api/registry/payment/initiate → redirect
+ *   3) Pay with Monime
  */
 
 export interface PledgeItem {
@@ -31,13 +30,14 @@ interface PledgeModalProps {
 
 type Step = "slots" | "details" | "pay";
 
-/** Soft max per pledge so a single guest cannot claim absurd share counts. */
-const MAX_SHARES_PER_PLEDGE = 20;
+/** Soft max — enough to cover a full getaway goal in one gift if desired. */
+const MAX_SHARES_PER_PLEDGE = 300;
 
 export default function PledgeModal({ item, onClose }: PledgeModalProps) {
   const [mounted, setMounted] = useState(false);
   const [step, setStep] = useState<Step>("slots");
   const goalReached = item.slotsPaid >= item.divisions;
+  const sharePrice = item.pricePerSlotSLL || SHARE_PRICE_LEONES;
   const [slots, setSlots] = useState(1);
   const [guestName, setGuestName] = useState("");
   const [guestEmail, setGuestEmail] = useState("");
@@ -54,8 +54,7 @@ export default function PledgeModal({ item, onClose }: PledgeModalProps) {
     };
   }, []);
 
-  const amountSLL = slots * item.pricePerSlotSLL;
-  const amountUSD = slots * item.pricePerSlotUSD;
+  const amountLe = slots * sharePrice;
 
   const payWithMonime = async () => {
     setLoading(true);
@@ -118,7 +117,7 @@ export default function PledgeModal({ item, onClose }: PledgeModalProps) {
                 ? "Goal reached — still accepting gifts."
                 : `${item.slotsPaid} of ${item.divisions} shares confirmed`}
               {" · "}
-              SLL {item.pricePerSlotSLL.toLocaleString()} (${item.pricePerSlotUSD.toLocaleString()}) each
+              Le {sharePrice.toLocaleString()} per share
             </p>
             <label className="form-label" htmlFor="slots">
               How many shares?
@@ -134,8 +133,8 @@ export default function PledgeModal({ item, onClose }: PledgeModalProps) {
                 setSlots(Math.min(MAX_SHARES_PER_PLEDGE, Math.max(1, Number(e.target.value) || 1)))
               }
             />
-            <p className="text-amber-200">
-              Total: SLL {amountSLL.toLocaleString()} · ${amountUSD.toLocaleString()}
+            <p className="font-serif text-xl text-amber-200">
+              Total: Le {amountLe.toLocaleString()}
             </p>
             <button type="button" className="glass-btn w-full" onClick={() => setStep("details")}>
               Continue
@@ -219,8 +218,7 @@ export default function PledgeModal({ item, onClose }: PledgeModalProps) {
         {step === "pay" && (
           <div className="space-y-4">
             <p className="text-sm text-amber-100/70">
-              {guestName} · {slots} share{slots > 1 ? "s" : ""} · SLL {amountSLL.toLocaleString()} / $
-              {amountUSD.toLocaleString()}
+              {guestName} · {slots} share{slots > 1 ? "s" : ""} · Le {amountLe.toLocaleString()}
             </p>
             <p className="text-xs text-amber-100/45">
               You&apos;ll be redirected to Monime to pay with Orange Money or Afrimoney.

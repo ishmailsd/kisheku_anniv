@@ -1,6 +1,7 @@
 import { randomBytes } from "crypto";
 import { normalizePhone } from "@/lib/utils";
 import { SITE_CONFIG } from "@/lib/constants";
+import { appBaseUrl } from "@/lib/appUrl";
 
 /*
  * Invite / ticketing helpers.
@@ -9,16 +10,15 @@ import { SITE_CONFIG } from "@/lib/constants";
  *   - Admin Compose creates a party → copy WhatsApp link via whatsappInviteUrl()
  *   - Guest ticket QR encodes invitePublicUrl(token)
  *   - Check-in scanner parses token from that URL (or raw token)
+ *
+ * Public base URL: see lib/appUrl.ts (production default https://shekish.com).
  */
+
+export { appBaseUrl } from "@/lib/appUrl";
 
 /** URL-safe opaque token (22 chars). Not the Mongo ObjectId. */
 export function generateInviteToken(): string {
   return randomBytes(16).toString("base64url");
-}
-
-export function appBaseUrl(): string {
-  const raw = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "");
-  return raw && raw.length > 0 ? raw : "http://localhost:3000";
 }
 
 export function invitePublicUrl(token: string): string {

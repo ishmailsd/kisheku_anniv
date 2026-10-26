@@ -1,15 +1,14 @@
 /**
- * Sync registry to the official 3 soft-goal gifts (mirrors src/lib/registryCanonical.ts).
- * Run: npm run registry:upsert-targets
- * (requires DATABASE_URL in .env)
+ * Sync registry to the official 3 gifts — Le 100 per share, leone-only.
+ * Mirrors src/lib/registryCanonical.ts
  *
- * Prefer the in-app button: Admin → Registry → “Reset to official 3 gifts”
- * (POST /api/admin/registry/sync) when the site is already deployed.
+ * Prefer: Admin → Registry → “Reset to official 3 gifts”
  */
 
 import { PrismaClient } from "@prisma/client";
 
 const db = new PrismaClient();
+const SHARE = 100;
 
 const TARGETS = [
   {
@@ -18,8 +17,6 @@ const TARGETS = [
     description: "Help us enjoy a weekend getaway at Mozza Resort.",
     category: "Experience",
     totalPriceSLL: 24_000,
-    totalPriceUSD: 1_000,
-    divisions: 10,
     sortOrder: 0,
     imageUrl:
       "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=1200&q=80",
@@ -30,8 +27,6 @@ const TARGETS = [
     description: "Treat us to a night of live music.",
     category: "Experience",
     totalPriceSLL: 12_000,
-    totalPriceUSD: 500,
-    divisions: 10,
     sortOrder: 1,
     imageUrl:
       "https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?auto=format&fit=crop&w=1200&q=80",
@@ -42,8 +37,6 @@ const TARGETS = [
     description: "A special dinner date on us — thank you.",
     category: "Experience",
     totalPriceSLL: 12_000,
-    totalPriceUSD: 500,
-    divisions: 10,
     sortOrder: 2,
     imageUrl:
       "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=1200&q=80",
@@ -59,15 +52,16 @@ async function main() {
 
   for (const target of TARGETS) {
     const found = existing.find((i) => target.match.test(i.name));
+    const divisions = Math.round(target.totalPriceSLL / SHARE);
     const data = {
       name: target.name,
       description: target.description,
       category: target.category,
       totalPriceSLL: target.totalPriceSLL,
-      totalPriceUSD: target.totalPriceUSD,
-      divisions: target.divisions,
-      pricePerSlotSLL: target.totalPriceSLL / target.divisions,
-      pricePerSlotUSD: target.totalPriceUSD / target.divisions,
+      totalPriceUSD: 0,
+      divisions,
+      pricePerSlotSLL: SHARE,
+      pricePerSlotUSD: 0,
       isActive: true,
       sortOrder: target.sortOrder,
       imageUrl: target.imageUrl,
@@ -76,7 +70,7 @@ async function main() {
     if (found) {
       await db.registryItem.update({ where: { id: found.id }, data });
       keptIds.add(found.id);
-      console.log(`Updated: ${target.name}`);
+      console.log(`Updated: ${target.name} (${divisions} × Le ${SHARE})`);
     } else {
       const created = await db.registryItem.create({ data });
       keptIds.add(created.id);

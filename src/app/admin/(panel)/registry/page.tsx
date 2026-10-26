@@ -140,7 +140,7 @@ export default function AdminRegistryPage() {
       imageUrl: form.imageUrl || "",
       category: form.category || "",
       totalPriceSLL: Number(form.totalPriceSLL),
-      totalPriceUSD: Number(form.totalPriceUSD),
+      totalPriceUSD: 0,
       divisions: Number(form.divisions),
       sortOrder: Number(form.sortOrder),
     };
@@ -181,7 +181,7 @@ export default function AdminRegistryPage() {
   const syncOfficialThree = async () => {
     if (
       !confirm(
-        "Reset registry to the official 3 gifts?\n\n• Weekend Getaway — Mozza Resort\n• Concert\n• Dinner for Two\n\nOther items (Tokeh, dinner for twelve, cloth, mixer, album, blessing fund, etc.) will be deleted if they have no pledges, or deactivated if they do."
+        "Reset registry to the official 3 gifts (Le 100 per share, leone-only)?\n\n• Weekend Getaway — Mozza Resort (Le 24,000)\n• Concert (Le 12,000)\n• Dinner for Two (Le 12,000)\n\nOther items will be deleted if they have no pledges, or deactivated if they do."
       )
     ) {
       return;
@@ -298,19 +298,15 @@ export default function AdminRegistryPage() {
                 value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} />
             </div>
             <div>
-              <label className="form-label" htmlFor="divisions">Payment Slots *</label>
-              <input id="divisions" className="form-input" type="number" min={1} max={50} required
+              <label className="form-label" htmlFor="divisions">Shares (goal) *</label>
+              <input id="divisions" className="form-input" type="number" min={1} max={500} required
                 value={form.divisions} onChange={(e) => setForm({ ...form, divisions: e.target.value })} />
             </div>
             <div>
-              <label className="form-label" htmlFor="priceSLL">Total Price (SLL) *</label>
+              <label className="form-label" htmlFor="priceSLL">Goal (Le) *</label>
               <input id="priceSLL" className="form-input" type="number" min={0} step="any" required
                 value={form.totalPriceSLL} onChange={(e) => setForm({ ...form, totalPriceSLL: e.target.value })} />
-            </div>
-            <div>
-              <label className="form-label" htmlFor="priceUSD">Total Price (USD) *</label>
-              <input id="priceUSD" className="form-input" type="number" min={0} step="any" required
-                value={form.totalPriceUSD} onChange={(e) => setForm({ ...form, totalPriceUSD: e.target.value })} />
+              <p className="mt-1 text-[11px] text-amber-100/40">Prefer Le 100 per share (goal ÷ shares).</p>
             </div>
             <div>
               <label className="form-label" htmlFor="sortOrder">Sort Order</label>
@@ -402,10 +398,10 @@ export default function AdminRegistryPage() {
                   </div>
                   <p className="line-clamp-2 text-xs text-amber-100/50">{item.description}</p>
                   <p className="text-sm text-amber-200">
-                    SLL {item.totalPriceSLL.toLocaleString()} · ${item.totalPriceUSD.toLocaleString()}
+                    Le {item.totalPriceSLL.toLocaleString()} goal
                   </p>
                   <p className="text-xs text-amber-100/40">
-                    {slotsFilled}/{item.divisions} slots pledged · SLL {item.pricePerSlotSLL.toLocaleString()} per slot
+                    {slotsFilled}/{item.divisions} shares · Le {item.pricePerSlotSLL.toLocaleString()} each
                   </p>
                 </div>
               </div>
@@ -428,7 +424,7 @@ export default function AdminRegistryPage() {
                     {p.guestName} · {p.item.name} · {p.slots} share{p.slots > 1 ? "s" : ""}
                   </p>
                   <p className="text-xs text-amber-100/45">
-                    {p.paymentMethod} · {p.currency === "USD" ? `$${p.amountUSD}` : `SLL ${p.amountSLL.toLocaleString()}`}
+                    {p.paymentMethod} · Le {p.amountSLL.toLocaleString()}
                     {p.manualNote ? ` · ref: ${p.manualNote}` : ""} · {p.guestEmail}
                   </p>
                 </div>

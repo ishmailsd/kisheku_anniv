@@ -9,11 +9,10 @@ import { getAdminSession, unauthorized } from "@/lib/guards";
  *
  * POST /api/admin/registry
  *   Request:  { name, description, imageUrl?, category?, totalPriceSLL,
- *               totalPriceUSD, divisions, sortOrder? }
- *   Response: { item }  (pricePerSlot* computed server-side)
+ *               totalPriceUSD?, divisions, sortOrder? }
+ *   Response: { item }  (pricePerSlot* computed server-side; USD defaults 0)
  *
- * Frontend: /admin/registry page. Image is a URL for now (placeholder or any
- * hosted image); direct GCS upload arrives with Phase 4.
+ * Frontend: /admin/registry — leone-only; prefer “Reset to official 3 gifts”.
  */
 
 const itemSchema = z.object({
@@ -22,8 +21,8 @@ const itemSchema = z.object({
   imageUrl: z.string().url().optional().or(z.literal("")),
   category: z.string().max(40).optional().or(z.literal("")),
   totalPriceSLL: z.coerce.number().min(0),
-  totalPriceUSD: z.coerce.number().min(0),
-  divisions: z.coerce.number().int().min(1).max(50),
+  totalPriceUSD: z.coerce.number().min(0).optional().default(0),
+  divisions: z.coerce.number().int().min(1).max(500),
   sortOrder: z.coerce.number().int().optional(),
   isActive: z.boolean().optional(),
 });
@@ -55,10 +54,10 @@ export async function POST(req: NextRequest) {
       imageUrl: d.imageUrl || null,
       category: d.category || null,
       totalPriceSLL: d.totalPriceSLL,
-      totalPriceUSD: d.totalPriceUSD,
+      totalPriceUSD: d.totalPriceUSD ?? 0,
       divisions: d.divisions,
       pricePerSlotSLL: d.totalPriceSLL / d.divisions,
-      pricePerSlotUSD: d.totalPriceUSD / d.divisions,
+      pricePerSlotUSD: 0,
       sortOrder: d.sortOrder ?? 0,
       isActive: d.isActive ?? true,
     },

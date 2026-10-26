@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual, randomUUID } from "crypto";
+import { appBaseUrl } from "@/lib/appUrl";
 
 /*
  * Monime payment helpers — Checkout Sessions API (official docs).
@@ -14,12 +15,10 @@ import { createHmac, timingSafeEqual, randomUUID } from "crypto";
  *   MONIME_SPACE_ID       — Space id (spc-…)
  *   MONIME_API_URL        — default https://api.monime.io/v1
  *   MONIME_WEBHOOK_SECRET — HMAC secret from webhook create (optional until webhooks live)
- *   NEXT_PUBLIC_APP_URL   — success/cancel redirect base
+ *   NEXT_PUBLIC_APP_URL   — success/cancel redirect base (prod default https://shekish.com)
  *
- * Currency note (Monime docs, Aug 2025 API):
- *   Checkout line-item currency currently supports 'SLE' (Leone) in minor units
- *   (1 SLE = 100). Registry UI still shows SLL + USD for guests; Monime
- *   charges use the leone amount × 100. Card may be enabled later after Monime KYC.
+ * Currency: SLE leones in minor units (1 SLE = 100). Guest UI is leone-only.
+ * Shares are Le 100 each; line item amount = shares × 100.
  *
  * Frontend (PledgeModal — Monime only):
  *   POST /api/registry/pledge → POST /api/registry/payment/initiate { pledgeId }
@@ -80,7 +79,7 @@ export function toLeoneMinorUnits(amountLeone: number): number {
  */
 export async function initiateMonimePayment(params: InitiatePaymentParams): Promise<MonimePaymentSession> {
   const { apiUrl } = config();
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+  const appUrl = appBaseUrl();
 
   const successUrl = `${appUrl}/?txRef=${encodeURIComponent(params.pledgeId)}#registry`;
   const cancelUrl = `${appUrl}/?pledgeCancelled=${encodeURIComponent(params.pledgeId)}#registry`;

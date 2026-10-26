@@ -11,10 +11,11 @@ import { SITE_CONFIG } from "@/lib/constants";
 
 export default function AdminQrPage() {
   const [tableCount, setTableCount] = useState(10);
+  // Prefer the live browser origin (shekish.com in prod). Env is fallback for SSR/print.
   const base =
     (typeof window !== "undefined" ? window.location.origin : "") ||
     process.env.NEXT_PUBLIC_APP_URL ||
-    "http://localhost:3000";
+    "https://shekish.com";
 
   const tables = useMemo(
     () => Array.from({ length: Math.min(40, Math.max(1, tableCount)) }, (_, i) => i + 1),

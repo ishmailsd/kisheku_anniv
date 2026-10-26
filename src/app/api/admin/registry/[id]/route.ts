@@ -20,7 +20,7 @@ const patchSchema = z.object({
   category: z.string().max(40).nullable().optional().or(z.literal("")),
   totalPriceSLL: z.coerce.number().min(0).optional(),
   totalPriceUSD: z.coerce.number().min(0).optional(),
-  divisions: z.coerce.number().int().min(1).max(50).optional(),
+  divisions: z.coerce.number().int().min(1).max(500).optional(),
   sortOrder: z.coerce.number().int().optional(),
   isActive: z.boolean().optional(),
 });
