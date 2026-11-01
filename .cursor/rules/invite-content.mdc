@@ -8,7 +8,7 @@ alwaysApply: true
 - **Source of truth for public copy:** `src/lib/constants.ts` — `SITE_CONFIG`, `EVENT_SCHEDULE`, `JOURNEY_MILESTONES`.
 - Event: **28 Nov 2026**, vows **2:30 PM**, **OceanView Country Club and Resort** / short **Ocean View**, address **10 Sweds Free Avenue, Sussex Village**.
 - Journey order: Life Built Together → First Date (Sheku/Kish versions) → Proposal → Wedding → Celebrating Us. No “When We First Met”.
-- RSVP deadline (`rsvp.deadline` / `displayDeadline`) is **display-only** — never block `/api/rsvp` after that date.
+- RSVP by date (`rsvp.deadline` / `displayDeadline`, currently **November 14, 2026**) is **display-only** on `#details` — never block invite PATCH after that date. No open homepage RSVP form.
 - **Registry gifts** are MongoDB items (`/admin/registry`), not `SITE_CONFIG.registry`. Official set is **exactly 3**: Weekend Getaway — Mozza Resort · Concert · Dinner for Two (see `src/lib/registryCanonical.ts`). **Le 100 per share** (`resolveSharePriceLeones` / `SHARE_PRICE_LEONES`) — never bill full goal as one share. Monime line items must say “N shares · item (Le amount)”. Leone-only UI; goals 24,000 / 12,000 / 12,000. Sync via Admin → Registry → “Reset to official 3 gifts”. Payments: **Monime only**. Soft goals; progress = PAID shares. Mark PAID only on webhook `checkout_session.completed` (or return-URL verify) — never on pledge create.
 - **Public URL:** production domain is `https://shekish.com` (`src/lib/appUrl.ts`). Set `NEXT_PUBLIC_APP_URL=https://shekish.com` on Vercel. Invite WhatsApp links must never use localhost in production.
 - Maps: `venue.mapsUrl` + `venue.mapsEmbedUrl` (coords ~8.35036, -13.232603).

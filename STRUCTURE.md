@@ -4,7 +4,7 @@
 > Deploy: attach domain on Vercel, set `NEXT_PUBLIC_APP_URL`, optional `MONIME_WEBHOOK_SECRET`.
 > Guest photo wall: anonymous httpOnly cookie; admin-editable upload cap; **20MB**/file.
 > Ashobi: code-gated; GCS `ashobi/henna/`, `ashobi/dance/`.
-> **Ticketing:** compose-at-send `/admin/invites` → `/invite/<token>` RSVP + QR → `/admin/check-in`.
+> **Ticketing:** compose-at-send `/admin/invites` → `/invite/<token>` RSVP + QR → `/admin/check-in`. No public `#rsvp` / `/admin/rsvp`.
 > **Registry:** Monime only (soft goals); PAID only on `checkout_session.completed` webhook (+ return-URL verify backup). Sync: Admin → “Reset to official 3 gifts”.
 
 ## Stack
@@ -32,18 +32,19 @@ kisheku-invite/
 └── src/
     ├── proxy.ts
     ├── app/
-    │   ├── page.tsx              # Public invite (legacy #rsvp still open-form)
+    │   ├── page.tsx              # Public invite (no open RSVP; deadline on #details)
     │   ├── invite/[token]/       # Private RSVP + ticket QR
     │   ├── guest-photos/
     │   ├── ashobi/
     │   ├── admin/(panel)/
-    │   │   ├── invites/          # Compose + WhatsApp + seating chart
+    │   │   ├── invites/          # Compose + WhatsApp + seating chart (+ replies)
     │   │   ├── check-in/         # Door scanner / paste URL
     │   │   ├── registry/         # Soft-goal items + pending Monime pledges
     │   │   ├── qr/               # Table photo-wall QRs (not entry tickets)
-    │   │   └── …
+    │   │   └── …                 # no /admin/rsvp
     │   └── api/
     │       ├── invite/[token]/   # GET/PATCH guest ticket RSVP
+    │       ├── rsvp/             # POST 410 (retired open form)
     │       ├── registry/         # public list + pledge (Monime) + payment/*
     │       ├── guest/
     │       ├── ashobi/

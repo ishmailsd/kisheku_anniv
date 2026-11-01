@@ -3,7 +3,6 @@ import HeroSection from "@/components/sections/HeroSection";
 import OurJourneySection from "@/components/sections/OurJourneySection";
 import CelebrationDetailsSection from "@/components/sections/CelebrationDetailsSection";
 import GallerySection from "@/components/sections/GallerySection";
-import RSVPSection from "@/components/sections/RSVPSection";
 import RegistrySection from "@/components/sections/RegistrySection";
 import GuestPhotoTeaser from "@/components/sections/GuestPhotoTeaser";
 import Footer from "@/components/Footer";
@@ -34,10 +33,6 @@ export default function HomePage() {
         <SectionSeparator />
 
         <GallerySection />
-
-        <SectionSeparator />
-
-        <RSVPSection />
 
         <SectionSeparator />
 

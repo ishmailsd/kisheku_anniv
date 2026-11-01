@@ -56,7 +56,6 @@ export default function Footer() {
     { label: "Our Story", href: "#journey" },
     { label: "The Celebration", href: "#details" },
     { label: "Gallery", href: "#gallery" },
-    { label: "RSVP", href: "#rsvp" },
     { label: "Registry", href: "#registry" },
   ];
 

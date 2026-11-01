@@ -11,4 +11,4 @@ alwaysApply: true
 - **Resend:** Same token — Admin → Invites → WhatsApp icon or Copy link. Do not mint a new party/token to resend.
 - **Door:** `/admin/check-in` — lookup + confirm via `/api/admin/invites/check-in`. Partial check-in supported (`checkedInCount`).
 - **Seating:** `tableNumber` / `tableNotes` on the party; chart on `/admin/invites`. Table photo QR (`/admin/qr` → `/guest-photos?table=N`) is unrelated to entry tickets.
-- **Legacy:** Homepage `#rsvp` / `Rsvp` model is open-form only — not a ticket. Prefer InviteParty for entry.
+- **No public homepage RSVP** — replies are invite-only. `POST /api/rsvp` returns 410. Do not add `/admin/rsvp`; list replies on `/admin/invites`. Dashboard invite counts read `InviteParty` only. Legacy `Rsvp` collection may still exist unused.

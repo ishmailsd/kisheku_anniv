@@ -12,7 +12,6 @@ const NAV_LINKS = [
   { label: "Our Story", href: "#journey" },
   { label: "The Celebration", href: "#details" },
   { label: "Gallery", href: "#gallery" },
-  { label: "RSVP", href: "#rsvp" },
   { label: "Registry", href: "#registry" },
   ...(isGuestPhotosPublic() ? [{ label: "Photos", href: "/guest-photos" }] : []),
 ];
@@ -127,10 +126,9 @@ export default function Navigation() {
           />
         </div>
 
-        {/* RSVP CTA */}
         <div className="px-6 mt-auto pb-10">
           <a
-            href="#rsvp"
+            href="#details"
             onClick={handleLinkClick}
             className="block text-center py-3.5 rounded-full tracking-widest text-sm transition-all"
             style={{
@@ -141,7 +139,7 @@ export default function Navigation() {
               backdropFilter: "blur(12px)",
             }}
           >
-            RSVP Now
+            View Details
           </a>
         </div>
       </motion.nav>
@@ -208,7 +206,7 @@ export default function Navigation() {
             className="text-sm tracking-widest inline-flex items-center gap-1.5"
           />
           <a
-            href="#rsvp"
+            href="#details"
             className="px-5 py-2 rounded-full text-sm tracking-widest transition-all duration-300"
             style={{
               fontFamily: "var(--font-cormorant), serif",
@@ -227,7 +225,7 @@ export default function Navigation() {
               (e.currentTarget as HTMLElement).style.borderColor = "rgba(253,230,138,0.55)";
             }}
           >
-            RSVP
+            Details
           </a>
         </nav>
 

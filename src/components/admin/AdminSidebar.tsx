@@ -6,7 +6,6 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard,
   Mail,
-  Users,
   Gift,
   KeyRound,
   LogOut,
@@ -27,7 +26,6 @@ const NAV_ITEMS = [
   { href: "/admin/messages", label: "Messages", icon: Mail },
   { href: "/admin/invites", label: "Invites", icon: Ticket },
   { href: "/admin/check-in", label: "Check-in", icon: ScanLine },
-  { href: "/admin/rsvp", label: "RSVPs", icon: Users },
   { href: "/admin/registry", label: "Registry", icon: Gift },
   { href: "/admin/photos", label: "Photos", icon: Camera },
   { href: "/admin/ashobi", label: "Ashobi", icon: KeyRound },

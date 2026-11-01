@@ -3,18 +3,9 @@ import { db } from "@/lib/db";
 export const dynamic = "force-dynamic";
 
 /*
- * /admin — Dashboard (analytics). Server component: aggregates directly
- * from MongoDB on every request. Feeds from the same collections the
- * internal notification system writes to.
+ * /admin — Dashboard (analytics). Invite RSVPs live under /admin/invites;
+ * this page covers registry, photos, ashobi, and inbox unread.
  */
-
-const MEAL_LABELS: Record<string, string> = {
-  chicken: "Chicken",
-  fish: "Fish",
-  vegetarian: "Vegetarian",
-  vegan: "Vegan",
-  no_preference: "No Preference",
-};
 
 function StatCard({ label, value, sub }: { label: string; value: string | number; sub?: string }) {
   return (
@@ -28,20 +19,25 @@ function StatCard({ label, value, sub }: { label: string; value: string | number
 
 export default async function AdminDashboardPage() {
   const [
-    rsvpTotal,
-    rsvpAttending,
-    attendingRows,
-    mealGroups,
+    inviteTotal,
+    inviteYes,
+    inviteNo,
+    invitePending,
+    attendingParties,
     pledgeGroups,
     photoCount,
     ashobiActive,
     ashobiUsed,
     unreadMessages,
   ] = await Promise.all([
-    db.rsvp.count(),
-    db.rsvp.count({ where: { attending: "yes" } }),
-    db.rsvp.findMany({ where: { attending: "yes" }, select: { guestCount: true } }),
-    db.rsvp.groupBy({ by: ["mealPref"], where: { attending: "yes" }, _count: true }),
+    db.inviteParty.count(),
+    db.inviteParty.count({ where: { attending: "yes" } }),
+    db.inviteParty.count({ where: { attending: "no" } }),
+    db.inviteParty.count({ where: { attending: null } }),
+    db.inviteParty.findMany({
+      where: { attending: "yes" },
+      select: { seatsClaimed: true, seatsAllowed: true },
+    }),
     db.pledge.groupBy({ by: ["status"], _count: true, _sum: { amountSLL: true, amountUSD: true } }),
     db.guestPhoto.count(),
     db.ashobiCode.count({ where: { isActive: true } }),
@@ -49,7 +45,10 @@ export default async function AdminDashboardPage() {
     db.adminNotification.count({ where: { isRead: false } }),
   ]);
 
-  const expectedGuests = attendingRows.reduce((sum, r) => sum + (r.guestCount ?? 1), 0);
+  const expectedGuests = attendingParties.reduce(
+    (sum, p) => sum + (p.seatsClaimed ?? p.seatsAllowed),
+    0
+  );
   const paid = pledgeGroups.find((g) => g.status === "PAID");
   const pending = pledgeGroups.find((g) => g.status === "PENDING");
 
@@ -58,28 +57,24 @@ export default async function AdminDashboardPage() {
       <header>
         <h1 className="font-serif text-3xl text-amber-200">Dashboard</h1>
         <p className="text-sm text-amber-100/50">
-          {unreadMessages > 0 ? `${unreadMessages} unread message${unreadMessages > 1 ? "s" : ""} in the inbox` : "Inbox is all caught up"}
+          {unreadMessages > 0
+            ? `${unreadMessages} unread message${unreadMessages > 1 ? "s" : ""} in the inbox`
+            : "Inbox is all caught up"}
         </p>
       </header>
 
-      {/* RSVP analytics */}
       <section>
-        <h2 className="mb-3 text-xs uppercase tracking-widest text-amber-100/40">RSVPs</h2>
+        <h2 className="mb-3 text-xs uppercase tracking-widest text-amber-100/40">Invites</h2>
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <StatCard label="Total RSVPs" value={rsvpTotal} />
-          <StatCard label="Attending" value={rsvpAttending} sub={`${rsvpTotal - rsvpAttending} declined`} />
-          <StatCard label="Expected Guests" value={expectedGuests} sub="incl. plus-ones" />
-          <StatCard
-            label="Meals"
-            value={mealGroups.length}
-            sub={mealGroups.map((g) => `${MEAL_LABELS[g.mealPref ?? "no_preference"]}: ${g._count}`).join(" · ") || "No data yet"}
-          />
+          <StatCard label="Parties sent" value={inviteTotal} />
+          <StatCard label="Coming" value={inviteYes} sub={`${inviteNo} declined`} />
+          <StatCard label="Awaiting reply" value={invitePending} />
+          <StatCard label="Expected guests" value={expectedGuests} sub="from yes RSVPs" />
         </div>
       </section>
 
-      {/* Registry analytics */}
       <section>
-        <h2 className="mb-3 text-xs uppercase tracking-widest text-amber-100/40">Registry</h2>
+        <h2 className="mb-3 text-xs uppercase tracking-widest text-amber-100/40">Registry & media</h2>
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           <StatCard
             label="Paid Pledges"

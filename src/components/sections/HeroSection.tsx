@@ -248,11 +248,11 @@ export default function HeroSection() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, delay: 1.4 }}
         >
-          <GlassButton href="#rsvp" variant="gold" size="lg">
-            RSVP Now
-          </GlassButton>
-          <GlassButton href="#details" variant="white" size="lg">
+          <GlassButton href="#details" variant="gold" size="lg">
             View Details
+          </GlassButton>
+          <GlassButton href="#registry" variant="white" size="lg">
+            Gift Registry
           </GlassButton>
         </motion.div>
       </div>
