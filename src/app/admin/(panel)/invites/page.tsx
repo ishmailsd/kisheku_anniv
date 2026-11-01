@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { ExternalLink, Loader2, Trash2 } from "lucide-react";
 
 /*
@@ -35,6 +35,46 @@ const emptyForm = {
   tableNotes: "",
 };
 
+type RsvpFilter = "all" | "yes" | "no" | "pending";
+type DoorFilter = "all" | "in" | "not_in";
+
+const RSVP_FILTERS: { id: RsvpFilter; label: string }[] = [
+  { id: "all", label: "All" },
+  { id: "yes", label: "Coming" },
+  { id: "no", label: "Not coming" },
+  { id: "pending", label: "No reply" },
+];
+
+const DOOR_FILTERS: { id: DoorFilter; label: string }[] = [
+  { id: "all", label: "All door" },
+  { id: "in", label: "Checked in" },
+  { id: "not_in", label: "Not in yet" },
+];
+
+function Chip({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={
+        active
+          ? "rounded-full border border-amber-500/50 bg-amber-500/20 px-3 py-1 text-xs text-amber-200"
+          : "rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-amber-100/50 hover:border-white/20 hover:text-amber-100/70"
+      }
+    >
+      {children}
+    </button>
+  );
+}
+
 export default function AdminInvitesPage() {
   const [invites, setInvites] = useState<Invite[]>([]);
   const [loading, setLoading] = useState(true);
@@ -43,6 +83,10 @@ export default function AdminInvitesPage() {
   const [msg, setMsg] = useState("");
   const [lastWhatsapp, setLastWhatsapp] = useState<string | null>(null);
   const [lastUrl, setLastUrl] = useState<string | null>(null);
+  const [rsvpFilter, setRsvpFilter] = useState<RsvpFilter>("all");
+  const [tableFilter, setTableFilter] = useState<string>("all");
+  const [doorFilter, setDoorFilter] = useState<DoorFilter>("all");
+  const [search, setSearch] = useState("");
 
   const load = useCallback(async () => {
     try {
@@ -60,9 +104,45 @@ export default function AdminInvitesPage() {
     load();
   }, [load]);
 
+  const tableOptions = useMemo(() => {
+    const set = new Set<string>();
+    for (const inv of invites) {
+      const t = inv.tableNumber?.trim();
+      if (t) set.add(t);
+    }
+    return [...set].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  }, [invites]);
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return invites.filter((inv) => {
+      if (rsvpFilter === "yes" && inv.attending !== "yes") return false;
+      if (rsvpFilter === "no" && inv.attending !== "no") return false;
+      if (rsvpFilter === "pending" && inv.attending != null) return false;
+
+      const tableKey = inv.tableNumber?.trim() || "Unassigned";
+      if (tableFilter === "unassigned" && inv.tableNumber?.trim()) return false;
+      if (tableFilter !== "all" && tableFilter !== "unassigned" && tableKey !== tableFilter) {
+        return false;
+      }
+
+      const expected = inv.seatsClaimed ?? inv.seatsAllowed;
+      const fullyIn = inv.checkedInCount > 0 && inv.checkedInCount >= expected;
+      const anyIn = inv.checkedInCount > 0;
+      if (doorFilter === "in" && !anyIn) return false;
+      if (doorFilter === "not_in" && fullyIn) return false;
+
+      if (q) {
+        const hay = `${inv.displayName} ${inv.phone ?? ""} ${inv.email ?? ""}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [invites, rsvpFilter, tableFilter, doorFilter, search]);
+
   const byTable = useMemo(() => {
     const map = new Map<string, Invite[]>();
-    for (const inv of invites) {
+    for (const inv of filtered) {
       const key = inv.tableNumber?.trim() || "Unassigned";
       if (!map.has(key)) map.set(key, []);
       map.get(key)!.push(inv);
@@ -72,6 +152,18 @@ export default function AdminInvitesPage() {
       if (b === "Unassigned") return -1;
       return a.localeCompare(b, undefined, { numeric: true });
     });
+  }, [filtered]);
+
+  const filterCounts = useMemo(() => {
+    let yes = 0;
+    let no = 0;
+    let pending = 0;
+    for (const inv of invites) {
+      if (inv.attending === "yes") yes += 1;
+      else if (inv.attending === "no") no += 1;
+      else pending += 1;
+    }
+    return { yes, no, pending, total: invites.length };
   }, [invites]);
 
   const createInvite = async (e: React.FormEvent) => {
@@ -233,13 +325,82 @@ export default function AdminInvitesPage() {
         )}
       </form>
 
+      {/* Filters — client-side over the loaded InviteParty list */}
+      <section className="glass space-y-3 rounded-2xl p-4">
+        <div className="flex flex-wrap items-center gap-2">
+          {RSVP_FILTERS.map((f) => (
+            <Chip key={f.id} active={rsvpFilter === f.id} onClick={() => setRsvpFilter(f.id)}>
+              {f.label}
+              {f.id === "yes"
+                ? ` (${filterCounts.yes})`
+                : f.id === "no"
+                  ? ` (${filterCounts.no})`
+                  : f.id === "pending"
+                    ? ` (${filterCounts.pending})`
+                    : ` (${filterCounts.total})`}
+            </Chip>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Chip active={tableFilter === "all"} onClick={() => setTableFilter("all")}>
+            All tables
+          </Chip>
+          <Chip
+            active={tableFilter === "unassigned"}
+            onClick={() => setTableFilter("unassigned")}
+          >
+            Unassigned
+          </Chip>
+          {tableOptions.map((t) => (
+            <Chip key={t} active={tableFilter === t} onClick={() => setTableFilter(t)}>
+              Table {t}
+            </Chip>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {DOOR_FILTERS.map((f) => (
+            <Chip key={f.id} active={doorFilter === f.id} onClick={() => setDoorFilter(f.id)}>
+              {f.label}
+            </Chip>
+          ))}
+        </div>
+        <input
+          className="form-input max-w-md"
+          placeholder="Search name, phone, email…"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+        <p className="text-xs text-amber-100/40">
+          Showing {filtered.length} of {invites.length}
+          {(rsvpFilter !== "all" || tableFilter !== "all" || doorFilter !== "all" || search.trim()) && (
+            <>
+              {" · "}
+              <button
+                type="button"
+                className="text-amber-300 underline"
+                onClick={() => {
+                  setRsvpFilter("all");
+                  setTableFilter("all");
+                  setDoorFilter("all");
+                  setSearch("");
+                }}
+              >
+                Clear filters
+              </button>
+            </>
+          )}
+        </p>
+      </section>
+
       {/* Seating chart */}
       <section className="space-y-3">
         <h2 className="font-serif text-xl text-amber-200">Seating chart</h2>
         {loading ? (
           <Loader2 className="animate-spin text-amber-300" size={20} />
         ) : byTable.length === 0 ? (
-          <p className="text-sm text-amber-100/40">No invites yet.</p>
+          <p className="text-sm text-amber-100/40">
+            {invites.length === 0 ? "No invites yet." : "No invites match these filters."}
+          </p>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {byTable.map(([table, rows]) => (
@@ -271,7 +432,10 @@ export default function AdminInvitesPage() {
 
       {/* Full list */}
       <section className="space-y-3">
-        <h2 className="font-serif text-xl text-amber-200">All invites ({invites.length})</h2>
+        <h2 className="font-serif text-xl text-amber-200">
+          Invites ({filtered.length}
+          {filtered.length !== invites.length ? ` / ${invites.length}` : ""})
+        </h2>
         <div className="glass overflow-x-auto rounded-2xl">
           <table className="w-full min-w-[720px] text-left text-sm">
             <thead>
@@ -285,7 +449,14 @@ export default function AdminInvitesPage() {
               </tr>
             </thead>
             <tbody>
-              {invites.map((r) => (
+              {filtered.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="px-3 py-8 text-center text-amber-100/40">
+                    {invites.length === 0 ? "No invites yet." : "No invites match these filters."}
+                  </td>
+                </tr>
+              ) : null}
+              {filtered.map((r) => (
                 <tr key={r.id} className="border-b border-white/5 text-amber-100/70">
                   <td className="px-3 py-2.5 text-amber-100">{r.displayName}</td>
                   <td className="px-3 py-2.5 text-xs">
