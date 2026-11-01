@@ -1,18 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { resolveSharePriceLeones, SHARE_PRICE_LEONES } from "@/lib/registryCanonical";
 
 /*
  * POST /api/registry/pledge  (public)
  *
  * Creates a PENDING pledge, then the client calls payment/initiate for Monime.
  * Soft goal: pledges are always allowed even after the item target is met.
- * Payment is Monime only (guest picks Orange / Afrimoney on Monime's page).
+ * Share price is Le 100 (resolveSharePriceLeones) — never bill the full goal as one share.
  *
  * Request: {
  *   itemId, guestName, guestEmail, guestPhone?, slots, notes?
  * }
- * Response: { pledge: { id, amountSLL, amountUSD, slots, status, … } }
+ * Response: { pledge: { id, amountSLL, amountUSD, slots, sharePriceSLL, status, … } }
  *
  * Frontend: PledgeModal.
  */
@@ -46,8 +47,19 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Item not found." }, { status: 404 });
     }
 
-    const amountSLL = data.slots * item.pricePerSlotSLL;
-    const amountUSD = data.slots * item.pricePerSlotUSD;
+    const sharePriceSLL = resolveSharePriceLeones(item);
+    const amountSLL = data.slots * sharePriceSLL;
+    const amountUSD = 0;
+
+    if (sharePriceSLL !== item.pricePerSlotSLL || item.pricePerSlotSLL === item.totalPriceSLL) {
+      console.warn("[registry/pledge] Corrected stale share price", {
+        itemId: item.id,
+        name: item.name,
+        dbPricePerSlot: item.pricePerSlotSLL,
+        divisions: item.divisions,
+        using: sharePriceSLL,
+      });
+    }
 
     const pledge = await db.pledge.create({
       data: {
@@ -68,7 +80,7 @@ export async function POST(req: NextRequest) {
     await db.adminNotification.create({
       data: {
         type: "pledge",
-        title: `New pledge — ${data.guestName} · ${item.name} (${data.slots} share${data.slots > 1 ? "s" : ""}, monime)`,
+        title: `New pledge — ${data.guestName} · ${item.name} (${data.slots}×Le ${sharePriceSLL}, monime)`,
         body: data.notes ?? null,
         relatedId: pledge.id,
       },
@@ -80,11 +92,14 @@ export async function POST(req: NextRequest) {
         itemId: item.id,
         itemName: item.name,
         slots: pledge.slots,
+        sharePriceSLL,
         amountSLL: pledge.amountSLL,
         amountUSD: pledge.amountUSD,
         currency: pledge.currency,
         status: pledge.status,
         paymentMethod: pledge.paymentMethod,
+        /** Convenience for UI / Monime labeling */
+        canonicalSharePrice: SHARE_PRICE_LEONES,
       },
     });
   } catch (error) {

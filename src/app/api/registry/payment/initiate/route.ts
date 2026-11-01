@@ -35,12 +35,16 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "This pledge is not a Monime payment." }, { status: 400 });
     }
 
+    const sharePriceLeone =
+      pledge.slots > 0 ? pledge.amountSLL / pledge.slots : pledge.item.pricePerSlotSLL;
+
     const session = await initiateMonimePayment({
       pledgeId: pledge.id,
       amountLeone: pledge.amountSLL,
+      slots: pledge.slots,
+      sharePriceLeone,
       customerName: pledge.guestName,
       customerEmail: pledge.guestEmail,
-      description: `Registry gift — ${pledge.item.name}`,
       itemName: pledge.item.name,
     });
 

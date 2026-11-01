@@ -188,7 +188,7 @@ export default function RegistrySection() {
                       <p className="mt-1.5 text-[11px] text-amber-100/45">
                         {goalReached
                           ? "Goal reached — still accepting gifts"
-                          : `${progress}% · ${item.slotsPaid} of ${item.divisions} shares · Le ${item.pricePerSlotSLL.toLocaleString()} each`}
+                          : `${progress}% · ${item.slotsPaid} of ${item.divisions} shares · Le 100 each`}
                       </p>
                     </div>
 

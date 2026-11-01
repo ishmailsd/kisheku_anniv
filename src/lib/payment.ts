@@ -31,9 +31,12 @@ interface InitiatePaymentParams {
   pledgeId: string;
   /** Leone major units (same figure as amountSLL / SLE display). Converted to minor units for Monime. */
   amountLeone: number;
+  /** Number of Le 100 shares in this pledge (for checkout labels). */
+  slots: number;
+  /** Per-share leone amount (should be 100). */
+  sharePriceLeone: number;
   customerName: string;
   customerEmail: string;
-  description: string;
   itemName: string;
 }
 
@@ -85,12 +88,28 @@ export async function initiateMonimePayment(params: InitiatePaymentParams): Prom
   const successUrl = `${appUrl}/?txRef=${encodeURIComponent(params.pledgeId)}#registry`;
   const cancelUrl = `${appUrl}/?pledgeCancelled=${encodeURIComponent(params.pledgeId)}#registry`;
 
+  const shareLabel = params.slots === 1 ? "1 share" : `${params.slots} shares`;
+  const amountLabel = `Le ${params.amountLeone.toLocaleString()}`;
+  // Clear on Monime UI — never look like “pay for the whole gift”
+  const lineName = `${shareLabel} · ${params.itemName}`.slice(0, 100);
+  const lineDescription =
+    `${shareLabel} toward ${params.itemName} at Le ${params.sharePriceLeone.toLocaleString()} each. Total ${amountLabel}.`.slice(
+      0,
+      500
+    );
+  const sessionName = `Registry · ${shareLabel} · ${amountLabel}`.slice(0, 150);
+  const sessionDescription =
+    `Paying ${amountLabel} for ${shareLabel} toward “${params.itemName}” (Le ${params.sharePriceLeone}/share).`.slice(
+      0,
+      1000
+    );
+
   const res = await fetch(`${apiUrl}/checkout-sessions`, {
     method: "POST",
     headers: monimeHeaders(randomUUID()),
     body: JSON.stringify({
-      name: params.description.slice(0, 150),
-      description: params.description.slice(0, 1000),
+      name: sessionName,
+      description: sessionDescription,
       reference: params.pledgeId,
       successUrl,
       cancelUrl,
@@ -99,11 +118,15 @@ export async function initiateMonimePayment(params: InitiatePaymentParams): Prom
         pledgeId: params.pledgeId,
         guestEmail: params.customerEmail,
         guestName: params.customerName,
+        slots: String(params.slots),
+        sharePriceLeone: String(params.sharePriceLeone),
+        amountLeone: String(params.amountLeone),
       },
       lineItems: [
         {
           type: "custom",
-          name: params.itemName.slice(0, 100),
+          name: lineName,
+          description: lineDescription,
           price: {
             currency: "SLE",
             value: toLeoneMinorUnits(params.amountLeone),

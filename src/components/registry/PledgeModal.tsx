@@ -7,9 +7,9 @@ import { SHARE_PRICE_LEONES } from "@/lib/registryCanonical";
 
 /*
  * 3-step pledge modal (portal) — Monime only, leone-only:
- *   1) Choose shares (Le 100 each) → live total
+ *   1) Choose shares (always Le 100 each) → live total
  *   2) Guest details
- *   3) Pay with Monime
+ *   3) Pay with Monime (checkout labeled as N shares · Le amount)
  */
 
 export interface PledgeItem {
@@ -37,7 +37,8 @@ export default function PledgeModal({ item, onClose }: PledgeModalProps) {
   const [mounted, setMounted] = useState(false);
   const [step, setStep] = useState<Step>("slots");
   const goalReached = item.slotsPaid >= item.divisions;
-  const sharePrice = item.pricePerSlotSLL || SHARE_PRICE_LEONES;
+  // Product rule: always Le 100 / share (ignore stale DB slot prices in the UI)
+  const sharePrice = SHARE_PRICE_LEONES;
   const [slots, setSlots] = useState(1);
   const [guestName, setGuestName] = useState("");
   const [guestEmail, setGuestEmail] = useState("");
@@ -55,6 +56,7 @@ export default function PledgeModal({ item, onClose }: PledgeModalProps) {
   }, []);
 
   const amountLe = slots * sharePrice;
+  const sharePhrase = slots === 1 ? "1 share" : `${slots} shares`;
 
   const payWithMonime = async () => {
     setLoading(true);
@@ -74,6 +76,14 @@ export default function PledgeModal({ item, onClose }: PledgeModalProps) {
       });
       const pledgeJson = await pledgeRes.json();
       if (!pledgeRes.ok) throw new Error(pledgeJson.error ?? "Could not create pledge.");
+
+      const charged = pledgeJson.pledge?.amountSLL as number | undefined;
+      if (typeof charged === "number" && Math.abs(charged - amountLe) > 0.01) {
+        console.warn("[PledgeModal] Server amount differed from UI total", {
+          ui: amountLe,
+          server: charged,
+        });
+      }
 
       const res = await fetch("/api/registry/payment/initiate", {
         method: "POST",
@@ -117,7 +127,7 @@ export default function PledgeModal({ item, onClose }: PledgeModalProps) {
                 ? "Goal reached — still accepting gifts."
                 : `${item.slotsPaid} of ${item.divisions} shares confirmed`}
               {" · "}
-              Le {sharePrice.toLocaleString()} per share
+              <strong className="text-amber-200/90">Le {sharePrice.toLocaleString()} per share</strong>
             </p>
             <label className="form-label" htmlFor="slots">
               How many shares?
@@ -133,9 +143,13 @@ export default function PledgeModal({ item, onClose }: PledgeModalProps) {
                 setSlots(Math.min(MAX_SHARES_PER_PLEDGE, Math.max(1, Number(e.target.value) || 1)))
               }
             />
-            <p className="font-serif text-xl text-amber-200">
-              Total: Le {amountLe.toLocaleString()}
-            </p>
+            <div className="glass rounded-2xl p-4 text-center">
+              <p className="text-[11px] uppercase tracking-widest text-amber-100/40">You will pay</p>
+              <p className="font-serif text-3xl text-amber-200">Le {amountLe.toLocaleString()}</p>
+              <p className="mt-1 text-sm text-amber-100/55">
+                {sharePhrase} × Le {sharePrice.toLocaleString()}
+              </p>
+            </div>
             <button type="button" className="glass-btn w-full" onClick={() => setStep("details")}>
               Continue
             </button>
@@ -150,6 +164,10 @@ export default function PledgeModal({ item, onClose }: PledgeModalProps) {
               setStep("pay");
             }}
           >
+            <p className="rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-amber-100/70">
+              Paying <strong className="text-amber-200">Le {amountLe.toLocaleString()}</strong> for{" "}
+              {sharePhrase} toward {item.name}
+            </p>
             <div>
               <label className="form-label" htmlFor="guestName">
                 Your name *
@@ -217,11 +235,19 @@ export default function PledgeModal({ item, onClose }: PledgeModalProps) {
 
         {step === "pay" && (
           <div className="space-y-4">
-            <p className="text-sm text-amber-100/70">
-              {guestName} · {slots} share{slots > 1 ? "s" : ""} · Le {amountLe.toLocaleString()}
-            </p>
+            <div className="glass space-y-1 rounded-2xl p-4 text-center">
+              <p className="text-sm text-amber-100/60">{guestName}</p>
+              <p className="font-serif text-2xl text-amber-200">Le {amountLe.toLocaleString()}</p>
+              <p className="text-sm text-amber-100/55">
+                {sharePhrase} toward {item.name}
+              </p>
+              <p className="text-[11px] text-amber-100/40">
+                Le {sharePrice.toLocaleString()} × {slots}
+              </p>
+            </div>
             <p className="text-xs text-amber-100/45">
-              You&apos;ll be redirected to Monime to pay with Orange Money or Afrimoney.
+              Monime will show the same amount. Pay with Orange Money or Afrimoney — you are not
+              paying for the full gift goal unless you choose that many shares.
             </p>
 
             {error && <p className="form-error">{error}</p>}
@@ -233,7 +259,7 @@ export default function PledgeModal({ item, onClose }: PledgeModalProps) {
               className="glass-btn flex w-full items-center justify-center gap-2 disabled:opacity-50"
             >
               {loading ? <Loader2 size={16} className="animate-spin" /> : <Smartphone size={16} />}
-              Pay with Monime
+              Pay Le {amountLe.toLocaleString()} with Monime
             </button>
 
             <button

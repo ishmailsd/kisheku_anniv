@@ -73,3 +73,16 @@ export const CANONICAL_REGISTRY_ITEMS: CanonicalRegistryItem[] = [
 export function isCanonicalRegistryName(name: string): boolean {
   return CANONICAL_REGISTRY_ITEMS.some((t) => t.match.test(name));
 }
+
+/**
+ * Unit price for one share. Product rule: always Le 100 — ignore stale DB
+ * pricePerSlot (e.g. full goal as one “share”) so Monime never charges the
+ * whole gift for slots=1.
+ */
+export function resolveSharePriceLeones(_item?: {
+  pricePerSlotSLL: number;
+  totalPriceSLL: number;
+  divisions: number;
+}): number {
+  return SHARE_PRICE_LEONES;
+}
