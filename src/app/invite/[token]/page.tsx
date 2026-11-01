@@ -1,14 +1,17 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { useParams } from "next/navigation";
 import QRCode from "react-qr-code";
-import { CheckCircle2, Loader2, Ticket } from "lucide-react";
+import { CheckCircle2, Loader2, Ticket, Home, Gift } from "lucide-react";
 import { SITE_CONFIG } from "@/lib/constants";
+import { rememberInviteToken } from "@/lib/inviteStorage";
 
 /*
  * Guest private invite — RSVP + ticket QR (same link).
  * Public; no admin session. Token is the credential.
+ * Remembers token in localStorage so the main site can link “Your ticket”.
  */
 
 type Invite = {
@@ -50,6 +53,7 @@ export default function InviteTicketPage() {
       if (!res.ok) throw new Error(json.error ?? "Invite not found.");
       const inv = json.invite as Invite;
       setInvite(inv);
+      rememberInviteToken(inv.token);
       if (inv.attending === "yes" || inv.attending === "no") setAttending(inv.attending);
       setSeatsClaimed(inv.seatsClaimed ?? inv.seatsAllowed);
       setMealPref(inv.mealPref ?? "no_preference");
@@ -108,6 +112,9 @@ export default function InviteTicketPage() {
         <Ticket className="text-amber-300/50" size={32} />
         <p className="font-serif text-2xl text-amber-200">Invite not found</p>
         <p className="text-sm text-amber-100/50">{error || "This link may be invalid."}</p>
+        <Link href="/" className="mt-4 text-sm text-amber-200/80 underline-offset-2 hover:underline">
+          Go to celebration site
+        </Link>
       </main>
     );
   }
@@ -116,6 +123,32 @@ export default function InviteTicketPage() {
 
   return (
     <main className="relative z-10 mx-auto min-h-screen max-w-lg px-6 py-12">
+      <nav
+        className="mb-8 flex flex-wrap items-center justify-center gap-2 text-sm"
+        aria-label="Invite shortcuts"
+      >
+        <Link
+          href="/"
+          className="glass inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-amber-100/80 transition-colors hover:text-amber-100"
+        >
+          <Home size={14} aria-hidden />
+          Celebration site
+        </Link>
+        <Link
+          href="/#details"
+          className="glass inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-amber-100/80 transition-colors hover:text-amber-100"
+        >
+          Details
+        </Link>
+        <Link
+          href="/#registry"
+          className="glass inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-amber-100/80 transition-colors hover:text-amber-100"
+        >
+          <Gift size={14} aria-hidden />
+          Registry
+        </Link>
+      </nav>
+
       <div className="mb-8 text-center">
         <p className="font-script text-4xl text-amber-200">{SITE_CONFIG.couple.combinedName}</p>
         <p className="mt-2 text-xs uppercase tracking-[0.25em] text-amber-100/45">
@@ -255,6 +288,14 @@ export default function InviteTicketPage() {
           {saving ? "Saving…" : invite.attending ? "Update reply" : "Send RSVP"}
         </button>
       </form>
+
+      <p className="mt-8 text-center text-xs text-amber-100/40">
+        This page is your invitation &amp; ticket.{" "}
+        <Link href="/" className="text-amber-200/70 underline-offset-2 hover:underline">
+          Browse the celebration site
+        </Link>
+        {" — "}use <span className="text-amber-100/55">Your ticket</span> in the menu to return here.
+      </p>
     </main>
   );
 }

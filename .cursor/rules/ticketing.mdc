@@ -7,7 +7,8 @@ alwaysApply: true
 
 - **Source of truth:** `InviteParty` (`invite_parties`) — one party = one private token = one QR.
 - **Compose at send time:** `/admin/invites` → POST `/api/admin/invites` → `wa.me` with `/invite/<token>`. Do not require a pre-loaded guest list.
-- **Guest:** `/invite/[token]` RSVP; attending=yes shows ticket QR (same URL). No OTP.
+- **Guest:** `/invite/[token]` RSVP; attending=yes shows ticket QR (same URL). No OTP. Page links to `/` + `#details` / `#registry`; successful load stores token in `localStorage` (`kisheku_invite_token`) so homepage nav can show “Your ticket”.
+- **Resend:** Same token — Admin → Invites → WhatsApp icon or Copy link. Do not mint a new party/token to resend.
 - **Door:** `/admin/check-in` — lookup + confirm via `/api/admin/invites/check-in`. Partial check-in supported (`checkedInCount`).
 - **Seating:** `tableNumber` / `tableNotes` on the party; chart on `/admin/invites`. Table photo QR (`/admin/qr` → `/guest-photos?table=N`) is unrelated to entry tickets.
 - **Legacy:** Homepage `#rsvp` / `Rsvp` model is open-form only — not a ticket. Prefer InviteParty for entry.

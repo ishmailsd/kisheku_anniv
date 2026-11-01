@@ -6,6 +6,7 @@ import { Menu, X } from "lucide-react";
 import { SITE_CONFIG } from "@/lib/constants";
 import { createPortal } from "react-dom";
 import { isGuestPhotosPublic } from "@/lib/features";
+import InviteTicketNavLink from "@/components/InviteTicketNavLink";
 
 const NAV_LINKS = [
   { label: "Our Story", href: "#journey" },
@@ -119,6 +120,11 @@ export default function Navigation() {
               {link.label}
             </motion.a>
           ))}
+          <InviteTicketNavLink
+            variant="mobile"
+            onNavigate={handleLinkClick}
+            className="px-4 py-3.5 rounded-xl text-base tracking-wide"
+          />
         </div>
 
         {/* RSVP CTA */}
@@ -198,6 +204,9 @@ export default function Navigation() {
               {link.label}
             </a>
           ))}
+          <InviteTicketNavLink
+            className="text-sm tracking-widest inline-flex items-center gap-1.5"
+          />
           <a
             href="#rsvp"
             className="px-5 py-2 rounded-full text-sm tracking-widest transition-all duration-300"
