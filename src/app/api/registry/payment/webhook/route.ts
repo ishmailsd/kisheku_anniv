@@ -1,19 +1,22 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { verifyMonimeWebhook } from "@/lib/payment";
+import { parseMonimeWebhookPayload, verifyMonimeWebhook } from "@/lib/payment";
 
 /*
  * POST /api/registry/payment/webhook
  *
- * Monime webhook receiver. Verify Monime-Signature when
- * MONIME_WEBHOOK_SECRET is set; if secret is unset (local/dev), accept
- * payloads but log a warning — set the secret before production.
+ * Monime webhook receiver (Caph envelope: event.name + object + data).
+ * Configure in Monime dashboard:
+ *   URL:    https://shekish.com/api/registry/payment/webhook
+ *   Events: checkout_session.completed | expired | cancelled
+ *   Secret: MONIME_WEBHOOK_SECRET (HMAC)
  *
- * Expected events (configure in Monime dashboard):
- *   checkout_session.completed | expired | cancelled
+ * Contract (unchanged for Monime; additive fields only):
+ *   Response: { received: true, matched: boolean, pledgeId?, event?, action? }
+ *             | 401 { error } | 500 { error }
  *
- * Body shapes vary; we look for session id / reference / pledgeId in
- * result, data, or metadata and mark the matching pledge PAID.
+ * Marks PAID only on checkout_session.completed — never on pledge create.
+ * Return-URL verify (GET /api/registry/payment/verify) remains the UX backup.
  */
 
 export async function POST(req: NextRequest) {
@@ -34,69 +37,81 @@ export async function POST(req: NextRequest) {
 
   try {
     const payload = JSON.parse(rawBody) as Record<string, unknown>;
-    const eventType = String(
-      payload.type ?? payload.event ?? payload.eventType ?? ""
-    ).toLowerCase();
+    const parsed = parseMonimeWebhookPayload(payload);
 
-    const result =
-      (payload.result as Record<string, unknown> | undefined) ??
-      (payload.data as Record<string, unknown> | undefined) ??
-      payload;
+    if (parsed.outcome === "ignored") {
+      return NextResponse.json({
+        received: true,
+        matched: false,
+        event: parsed.eventName || null,
+        action: "ignored",
+      });
+    }
 
-    const sessionId = String(result.id ?? result.sessionId ?? "");
-    const reference = String(result.reference ?? result.callbackState ?? "");
-    const metadata = (result.metadata ?? {}) as Record<string, string>;
-    const pledgeIdFromMeta = metadata.pledgeId ?? "";
-
-    const isSuccess =
-      eventType.includes("completed") ||
-      eventType.includes("successful") ||
-      String(result.status ?? "").toLowerCase() === "completed";
-
-    const isFailure =
-      eventType.includes("expired") ||
-      eventType.includes("cancelled") ||
-      eventType.includes("canceled") ||
-      eventType.includes("failed");
-
-    let pledge =
-      (pledgeIdFromMeta
-        ? await db.pledge.findUnique({ where: { id: pledgeIdFromMeta } })
+    const pledge =
+      (parsed.pledgeId
+        ? await db.pledge.findUnique({ where: { id: parsed.pledgeId } })
         : null) ??
-      (reference ? await db.pledge.findUnique({ where: { id: reference } }) : null) ??
-      (sessionId
-        ? await db.pledge.findFirst({ where: { paymentRef: sessionId } })
+      (parsed.sessionId
+        ? await db.pledge.findFirst({ where: { paymentRef: parsed.sessionId } })
         : null);
 
     if (!pledge) {
-      console.warn("[monime webhook] No matching pledge", { eventType, sessionId, reference });
-      return NextResponse.json({ received: true, matched: false });
+      console.warn("[monime webhook] No matching pledge", {
+        event: parsed.eventName,
+        sessionId: parsed.sessionId,
+        pledgeId: parsed.pledgeId,
+      });
+      return NextResponse.json({
+        received: true,
+        matched: false,
+        event: parsed.eventName,
+        action: parsed.outcome,
+      });
     }
 
-    if (isSuccess && pledge.status !== "PAID") {
-      await db.pledge.update({
-        where: { id: pledge.id },
-        data: {
-          status: "PAID",
-          paymentRef: sessionId || pledge.paymentRef,
-        },
+    if (parsed.outcome === "paid") {
+      if (pledge.status !== "PAID") {
+        await db.pledge.update({
+          where: { id: pledge.id },
+          data: {
+            status: "PAID",
+            paymentRef: parsed.sessionId || pledge.paymentRef,
+          },
+        });
+        await db.adminNotification.create({
+          data: {
+            type: "pledge",
+            title: `Payment confirmed (webhook) — ${pledge.guestName}`,
+            body: parsed.eventName || "checkout_session.completed",
+            relatedId: pledge.id,
+          },
+        });
+      }
+      return NextResponse.json({
+        received: true,
+        matched: true,
+        pledgeId: pledge.id,
+        event: parsed.eventName,
+        action: "paid",
       });
-      await db.adminNotification.create({
-        data: {
-          type: "pledge",
-          title: `Payment confirmed (webhook) — ${pledge.guestName}`,
-          body: eventType || "checkout_session.completed",
-          relatedId: pledge.id,
-        },
-      });
-    } else if (isFailure && pledge.status === "PENDING") {
+    }
+
+    // cancelled / expired
+    if (pledge.status === "PENDING") {
       await db.pledge.update({
         where: { id: pledge.id },
         data: { status: "CANCELLED" },
       });
     }
 
-    return NextResponse.json({ received: true, matched: true, pledgeId: pledge.id });
+    return NextResponse.json({
+      received: true,
+      matched: true,
+      pledgeId: pledge.id,
+      event: parsed.eventName,
+      action: "cancelled",
+    });
   } catch (error) {
     console.error("[monime webhook]", error);
     return NextResponse.json({ error: "Webhook processing failed." }, { status: 500 });

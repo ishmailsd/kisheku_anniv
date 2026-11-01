@@ -5,7 +5,7 @@
 > Guest photo wall: anonymous httpOnly cookie; admin-editable upload cap; **20MB**/file.
 > Ashobi: code-gated; GCS `ashobi/henna/`, `ashobi/dance/`.
 > **Ticketing:** compose-at-send `/admin/invites` → `/invite/<token>` RSVP + QR → `/admin/check-in`.
-> **Registry:** Monime only (soft goals); upsert targets via `scripts/upsert-registry-targets.mjs`.
+> **Registry:** Monime only (soft goals); PAID only on `checkout_session.completed` webhook (+ return-URL verify backup). Sync: Admin → “Reset to official 3 gifts”.
 
 ## Stack
 - **Framework:** Next.js 16 (App Router) · `src/proxy.ts` (admin auth)

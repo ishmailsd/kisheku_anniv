@@ -24,6 +24,7 @@ import { appBaseUrl } from "@/lib/appUrl";
  *   POST /api/registry/pledge → POST /api/registry/payment/initiate { pledgeId }
  *   → { paymentUrl, sessionId } → redirect; guest picks Orange / Afrimoney on Monime
  *   → successUrl lands back on the invite; webhook marks pledge PAID
+ *     only on checkout_session.completed (see parseMonimeWebhookPayload)
  */
 
 interface InitiatePaymentParams {
@@ -174,4 +175,88 @@ export function verifyMonimeWebhook(rawBody: string, signatureHeader: string | n
   const a = Buffer.from(expected);
   const b = Buffer.from(provided);
   return a.length === b.length && timingSafeEqual(a, b);
+}
+
+/*
+ * Monime webhook envelope (Caph / docs.monime.io/guide/webhook/structure):
+ *   { apiVersion, event: { id, name, timestamp }, object: { id, type }, data: { … } }
+ *
+ * Registry Checkout Session events we act on:
+ *   checkout_session.completed  → PAID
+ *   checkout_session.expired | cancelled → CANCELLED (if still PENDING)
+ * Other events (ussd_otp.*, payment_code.*, payment.processing_completed, …) are ignored.
+ */
+
+export type MonimeWebhookOutcome = "paid" | "cancelled" | "ignored";
+
+export interface ParsedMonimeWebhook {
+  eventName: string;
+  outcome: MonimeWebhookOutcome;
+  /** Checkout session id (chs-…) when present */
+  sessionId: string;
+  /** Our pledge id — we set reference + metadata.pledgeId + callbackState on create */
+  pledgeId: string;
+  objectType: string;
+  status: string;
+}
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
+/** Extract event.name from Monime envelope (falls back to legacy string fields). */
+export function parseMonimeEventName(payload: Record<string, unknown>): string {
+  const event = payload.event;
+  if (typeof event === "string") return event.toLowerCase().trim();
+  if (event && typeof event === "object") {
+    const name = (event as { name?: unknown }).name;
+    if (typeof name === "string") return name.toLowerCase().trim();
+  }
+  const legacy = payload.type ?? payload.eventType ?? payload.name;
+  return typeof legacy === "string" ? legacy.toLowerCase().trim() : "";
+}
+
+/**
+ * Map a Monime webhook JSON body to a registry action.
+ * Does not touch the DB — caller looks up the pledge and updates.
+ */
+export function parseMonimeWebhookPayload(payload: Record<string, unknown>): ParsedMonimeWebhook {
+  const eventName = parseMonimeEventName(payload);
+  const object = asRecord(payload.object);
+  const data = asRecord(payload.data ?? payload.result);
+  const metadata = asRecord(data.metadata);
+
+  const objectType = String(object.type ?? data.type ?? "").toLowerCase();
+  const status = String(data.status ?? "").toLowerCase();
+  const sessionId = String(data.id ?? object.id ?? data.sessionId ?? "").trim();
+
+  const pledgeId = String(
+    metadata.pledgeId ??
+      data.reference ??
+      data.callbackState ??
+      metadata.reference ??
+      ""
+  ).trim();
+
+  let outcome: MonimeWebhookOutcome = "ignored";
+
+  if (
+    eventName === "checkout_session.completed" ||
+    (eventName === "" && objectType === "checkout_session" && status === "completed")
+  ) {
+    outcome = "paid";
+  } else if (
+    eventName === "checkout_session.expired" ||
+    eventName === "checkout_session.cancelled" ||
+    eventName === "checkout_session.canceled" ||
+    (eventName === "" &&
+      objectType === "checkout_session" &&
+      (status === "expired" || status === "cancelled" || status === "canceled"))
+  ) {
+    outcome = "cancelled";
+  }
+
+  return { eventName, outcome, sessionId, pledgeId, objectType, status };
 }
