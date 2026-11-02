@@ -54,6 +54,8 @@ model Pledge {
   paymentMethod String? // "monime" | "manual"
   manualNote    String? // If manual: transfer reference entered by guest
   notes         String? // Optional message from guest
+  /** Set when guest thank-you (+ couple alert) emails were attempted successfully */
+  thankYouSentAt DateTime?
   createdAt     DateTime     @default(now())
   updatedAt     DateTime     @updatedAt
 

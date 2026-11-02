@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { parseMonimeWebhookPayload, verifyMonimeWebhook } from "@/lib/payment";
+import { sendPledgePaidEmails } from "@/lib/registryEmail";
 
 /*
  * POST /api/registry/payment/webhook
@@ -88,6 +89,8 @@ export async function POST(req: NextRequest) {
             relatedId: pledge.id,
           },
         });
+        // Guest thank-you + couple alert (idempotent; never fails the webhook)
+        await sendPledgePaidEmails(pledge.id);
       }
       return NextResponse.json({
         received: true,

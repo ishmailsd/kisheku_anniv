@@ -1,11 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { requireFullAdmin, unauthorized } from "@/lib/guards";
+import { sendPledgePaidEmails } from "@/lib/registryEmail";
 
 /*
  * PATCH /api/admin/pledges/[id]
  * Request: { status: "PAID" | "CANCELLED" }
  * Confirms (or cancels) a pending Monime pledge (e.g. missed webhook).
+ * Marking PAID also triggers thank-you emails (same as webhook).
  */
 
 export async function PATCH(
@@ -30,7 +32,7 @@ export async function PATCH(
     data: { status: body.status },
   });
 
-  if (body.status === "PAID") {
+  if (body.status === "PAID" && existing.status !== "PAID") {
     await db.adminNotification.create({
       data: {
         type: "pledge",
@@ -39,6 +41,7 @@ export async function PATCH(
         relatedId: pledge.id,
       },
     });
+    await sendPledgePaidEmails(pledge.id);
   }
 
   return NextResponse.json({ pledge });

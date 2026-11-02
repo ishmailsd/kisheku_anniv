@@ -75,6 +75,7 @@ export default function AdminRegistryPage() {
     paymentMethod: string | null;
     manualNote: string | null;
     notes: string | null;
+    thankYouSentAt: string | null;
     createdAt: string;
     item: { id: string; name: string };
   };
@@ -553,6 +554,7 @@ export default function AdminRegistryPage() {
                   <th className="px-3 py-3">Shares</th>
                   <th className="px-3 py-3">Amount</th>
                   <th className="px-3 py-3">Status</th>
+                  <th className="px-3 py-3">Thank-you</th>
                   <th className="px-3 py-3">Date</th>
                 </tr>
               </thead>
@@ -582,6 +584,9 @@ export default function AdminRegistryPage() {
                       >
                         {p.status}
                       </span>
+                    </td>
+                    <td className="px-3 py-2.5 text-xs text-amber-100/40">
+                      {p.thankYouSentAt ? "Sent" : p.status === "PAID" ? "—" : ""}
                     </td>
                     <td className="whitespace-nowrap px-3 py-2.5 text-xs text-amber-100/40">
                       {new Date(p.createdAt).toLocaleDateString("en-GB", {

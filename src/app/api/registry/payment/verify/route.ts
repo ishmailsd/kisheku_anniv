@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { verifyMonimePayment } from "@/lib/payment";
+import { sendPledgePaidEmails } from "@/lib/registryEmail";
 
 /*
  * GET /api/registry/payment/verify?txRef={pledgeId}  (public)
@@ -50,6 +51,7 @@ export async function GET(req: NextRequest) {
           relatedId: pledge.id,
         },
       });
+      await sendPledgePaidEmails(pledge.id);
       return NextResponse.json({ status: "successful", pledgeId: pledge.id });
     }
 
