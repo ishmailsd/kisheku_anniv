@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import QRCode from "react-qr-code";
-import { CheckCircle2, Copy, Check, Loader2, Ticket, Home, Gift } from "lucide-react";
+import { CheckCircle2, Loader2, Ticket, Home, Gift } from "lucide-react";
 import { SITE_CONFIG } from "@/lib/constants";
 import { rememberInviteToken } from "@/lib/inviteStorage";
 
@@ -12,8 +12,6 @@ import { rememberInviteToken } from "@/lib/inviteStorage";
  * Guest private invite — RSVP + ticket QR (same link).
  * Public; no admin session. Token is the credential.
  * Remembers token in localStorage so the main site can link “Your ticket”.
- * “Copy ticket link” — for door staff on iPhone who paste into /admin/check-in
- * instead of camera-scanning the QR (which opens the invite in the browser).
  */
 
 type Invite = {
@@ -45,19 +43,6 @@ export default function InviteTicketPage() {
   const [mealPref, setMealPref] = useState("no_preference");
   const [dietary, setDietary] = useState("");
   const [message, setMessage] = useState("");
-  const [copied, setCopied] = useState(false);
-
-  const copyTicketUrl = async () => {
-    if (!invite?.ticketUrl) return;
-    try {
-      await navigator.clipboard.writeText(invite.ticketUrl);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // Fallback for older WebViews: select via prompt
-      window.prompt("Copy this ticket link:", invite.ticketUrl);
-    }
-  };
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -189,18 +174,6 @@ export default function InviteTicketPage() {
           <div className="rounded-2xl bg-white p-4">
             <QRCode value={invite.ticketUrl} size={180} level="M" />
           </div>
-          <button
-            type="button"
-            onClick={copyTicketUrl}
-            className="inline-flex items-center gap-2 rounded-full border border-amber-500/40 bg-amber-500/10 px-4 py-2 text-sm text-amber-200 hover:bg-amber-500/20"
-          >
-            {copied ? <Check size={16} /> : <Copy size={16} />}
-            {copied ? "Copied" : "Copy ticket link"}
-          </button>
-          <p className="max-w-xs text-xs text-amber-100/40">
-            Door on iPhone? Copy this link and paste it into check-in (camera scan opens the invite
-            instead of checking you in).
-          </p>
           <p className="max-w-[14rem] break-all text-[10px] text-amber-100/35">{invite.ticketUrl}</p>
           {invite.checkedIn && (
             <p className="text-xs text-amber-300/80">

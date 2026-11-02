@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ClipboardPaste, Loader2, ScanLine } from "lucide-react";
+import { Loader2, ScanLine } from "lucide-react";
 
 /*
  * /admin/check-in — door tablet: paste URL/token or use camera (BarcodeDetector when available).
@@ -135,28 +135,11 @@ export default function AdminCheckInPage() {
 
   const expected = invite ? invite.seatsClaimed ?? invite.seatsAllowed : 0;
 
-  const pasteAndLookup = async () => {
-    setError("");
-    try {
-      const text = (await navigator.clipboard.readText()).trim();
-      if (!text) {
-        setError("Clipboard is empty — copy the ticket link from the guest’s phone first.");
-        return;
-      }
-      setQuery(text);
-      await lookup(text);
-    } catch {
-      setError("Could not read clipboard. Long-press the field and Paste, then Look up.");
-    }
-  };
-
   return (
     <div className="mx-auto max-w-lg space-y-6">
       <header>
         <h1 className="font-serif text-3xl text-amber-200">Door check-in</h1>
-        <p className="text-sm text-amber-100/50">
-          Scan guest QR (Android Chrome) or paste their ticket link (best on iPhone).
-        </p>
+        <p className="text-sm text-amber-100/50">Scan guest QR or paste their invite link.</p>
       </header>
 
       <div className="glass space-y-3 rounded-2xl p-5">
@@ -169,9 +152,6 @@ export default function AdminCheckInPage() {
           placeholder="https://…/invite/… or paste token"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          inputMode="url"
-          autoCapitalize="off"
-          autoCorrect="off"
         />
         <div className="flex flex-wrap gap-2">
           <button
@@ -181,17 +161,6 @@ export default function AdminCheckInPage() {
             onClick={() => lookup(query)}
           >
             Look up
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            className="glass-btn glass-btn-white !px-4 !py-2 !text-sm disabled:opacity-50"
-            onClick={pasteAndLookup}
-          >
-            <span className="inline-flex items-center gap-2">
-              <ClipboardPaste size={14} />
-              Paste & look up
-            </span>
           </button>
           <button
             type="button"
