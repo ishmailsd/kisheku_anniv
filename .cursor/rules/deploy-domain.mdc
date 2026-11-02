@@ -8,9 +8,10 @@ alwaysApply: true
 User will ask shortly for domain/deploy help. Walk through this checklist (also in `STRUCTURE.md`):
 
 1. Vercel → Domains → attach domain (+ www if needed)
-2. `NEXT_PUBLIC_APP_URL=https://shekish.com` (Vercel env + `.env.local`) — never leave as localhost on Vercel
+2. `NEXT_PUBLIC_APP_URL=https://www.shekish.com` (Vercel env + `.env.local`) — never leave as localhost; prefer www if apex 308-redirects
 3. Copy all secrets from `.env.example` into Vercel — never commit `.env*`
-4. Monime webhook: `{APP_URL}/api/registry/payment/webhook` + `MONIME_WEBHOOK_SECRET`
+4. Monime webhook: `https://www.shekish.com/api/registry/payment/webhook` + `MONIME_WEBHOOK_SECRET` (must not hit a redirect host)
+5. Optional ushers: `USHER_EMAIL` + `USHER_PASSWORD_HASH` (bcrypt; check-in only)
 5. Redeploy; phone smoke: `/`, `/guest-photos`, `/admin`, `/ashobi`
 6. Admin Table QR print; Ashobi upload + codes
 7. Optional near event: `NEXT_PUBLIC_SHOW_GUEST_PHOTOS=auto`

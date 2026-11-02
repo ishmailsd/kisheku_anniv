@@ -33,7 +33,8 @@ export default function AdminLoginPage() {
         return;
       }
 
-      router.push("/admin");
+      // Ushers land on door check-in only; couple admin gets the full panel.
+      router.push(json.role === "usher" ? "/admin/check-in" : "/admin");
       router.refresh();
     } catch {
       setError("Network error. Please try again.");
@@ -44,8 +45,10 @@ export default function AdminLoginPage() {
   return (
     <main className="relative z-10 flex min-h-screen items-center justify-center px-4">
       <div className="glass-strong w-full max-w-sm rounded-3xl p-8">
-        <h1 className="font-serif text-3xl text-amber-200 mb-1 text-center">Admin</h1>
-        <p className="text-center text-sm text-amber-100/50 mb-8">Sheku &amp; Kish — control panel</p>
+        <h1 className="font-serif text-3xl text-amber-200 mb-1 text-center">Staff login</h1>
+        <p className="text-center text-sm text-amber-100/50 mb-8">
+          Sheku &amp; Kish — admin or usher check-in
+        </p>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>

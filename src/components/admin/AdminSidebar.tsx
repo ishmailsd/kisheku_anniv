@@ -17,28 +17,49 @@ import {
 import { cn } from "@/lib/utils";
 
 /*
- * Admin sidebar — nav + unread messages badge (polls /api/admin/notifications
- * every 60s) + logout. Rendered by the (panel) layout on every admin page.
+ * Admin sidebar — nav + unread badge + logout.
+ * Ushers only see Check-in (role from GET /api/admin/me).
  */
 
-const NAV_ITEMS = [
-  { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/admin/messages", label: "Messages", icon: Mail },
-  { href: "/admin/invites", label: "Invites", icon: Ticket },
-  { href: "/admin/check-in", label: "Check-in", icon: ScanLine },
-  { href: "/admin/registry", label: "Registry", icon: Gift },
-  { href: "/admin/photos", label: "Photos", icon: Camera },
-  { href: "/admin/ashobi", label: "Ashobi", icon: KeyRound },
-  { href: "/admin/qr", label: "Table QR", icon: QrCode },
+type Role = "admin" | "usher";
+
+const NAV_ITEMS: {
+  href: string;
+  label: string;
+  icon: typeof LayoutDashboard;
+  roles: Role[];
+}[] = [
+  { href: "/admin", label: "Dashboard", icon: LayoutDashboard, roles: ["admin"] },
+  { href: "/admin/messages", label: "Messages", icon: Mail, roles: ["admin"] },
+  { href: "/admin/invites", label: "Invites", icon: Ticket, roles: ["admin"] },
+  { href: "/admin/check-in", label: "Check-in", icon: ScanLine, roles: ["admin", "usher"] },
+  { href: "/admin/registry", label: "Registry", icon: Gift, roles: ["admin"] },
+  { href: "/admin/photos", label: "Photos", icon: Camera, roles: ["admin"] },
+  { href: "/admin/ashobi", label: "Ashobi", icon: KeyRound, roles: ["admin"] },
+  { href: "/admin/qr", label: "Table QR", icon: QrCode, roles: ["admin"] },
 ];
 
 export default function AdminSidebar() {
   const pathname = usePathname();
   const router = useRouter();
   const [unread, setUnread] = useState(0);
+  const [role, setRole] = useState<Role>("admin");
 
   useEffect(() => {
     let cancelled = false;
+
+    const loadMe = async () => {
+      try {
+        const res = await fetch("/api/admin/me");
+        if (!res.ok) return;
+        const json = await res.json();
+        if (!cancelled && (json.role === "usher" || json.role === "admin")) {
+          setRole(json.role);
+        }
+      } catch {
+        /* non-critical */
+      }
+    };
 
     const fetchUnread = async () => {
       try {
@@ -51,13 +72,14 @@ export default function AdminSidebar() {
       }
     };
 
+    loadMe();
     fetchUnread();
     const interval = setInterval(fetchUnread, 60_000);
     return () => {
       cancelled = true;
       clearInterval(interval);
     };
-  }, [pathname]); // Refetch on navigation (e.g. after reading messages)
+  }, [pathname]);
 
   const handleLogout = async () => {
     await fetch("/api/admin/logout", { method: "POST" });
@@ -65,14 +87,18 @@ export default function AdminSidebar() {
     router.refresh();
   };
 
+  const items = NAV_ITEMS.filter((item) => item.roles.includes(role));
+
   return (
     <aside className="glass-dark flex w-full flex-row items-center gap-1 overflow-x-auto rounded-2xl p-2 md:min-h-[80vh] md:w-56 md:flex-col md:items-stretch md:p-4">
       <div className="hidden md:block px-3 pb-4 border-b border-white/10 mb-2">
         <p className="font-script text-2xl text-amber-300">S &amp; K</p>
-        <p className="text-[11px] uppercase tracking-widest text-amber-100/40">Admin Panel</p>
+        <p className="text-[11px] uppercase tracking-widest text-amber-100/40">
+          {role === "usher" ? "Usher · Check-in" : "Admin Panel"}
+        </p>
       </div>
 
-      {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
+      {items.map(({ href, label, icon: Icon }) => {
         const active = pathname === href;
         return (
           <Link
@@ -87,7 +113,7 @@ export default function AdminSidebar() {
           >
             <Icon size={16} />
             <span>{label}</span>
-            {label === "Messages" && unread > 0 && (
+            {role === "admin" && label === "Messages" && unread > 0 && (
               <span className="ml-auto rounded-full bg-amber-500 px-2 py-0.5 text-[11px] font-bold text-purple-950">
                 {unread}
               </span>

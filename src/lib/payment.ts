@@ -181,23 +181,54 @@ export async function verifyMonimePayment(sessionId: string): Promise<MonimePaym
 /**
  * Verify Monime-Signature (HS256 webhook secret).
  * Call with the RAW body string — do not JSON.parse before verifying.
- * Returns false if secret is unset (webhook not configured yet) or signature missing.
  *
- * Header format may be a raw hex digest or `t=…,v1=…` — we accept both.
+ * Matches Monime’s official scheme (monimejs `verifyWebhookSignature`):
+ *   Header:  Monime-Signature: t=<unix>,v1=<base64 HMAC>
+ *   Signed:  `${t}_${rawBody}`  (UTF-8)
+ *   Digest:  HMAC-SHA256(secret) → 32 bytes, base64 in v1
+ *   Clock:   |now - t| ≤ 300 seconds
+ *
+ * Returns false if secret/header missing or verification fails.
  */
+const MONIME_WEBHOOK_TOLERANCE_SEC = 300;
+
 export function verifyMonimeWebhook(rawBody: string, signatureHeader: string | null): boolean {
   const secret = process.env.MONIME_WEBHOOK_SECRET;
   if (!secret || !signatureHeader || secret.startsWith("your_")) return false;
 
-  // Stripe-style: t=timestamp,v1=signature
-  let provided = signatureHeader.trim();
-  const v1 = signatureHeader.match(/(?:^|,)\s*v1=([a-fA-F0-9]+)/);
-  if (v1) provided = v1[1];
+  try {
+    const parts = new Map<string, string>();
+    for (const segment of signatureHeader.split(",")) {
+      const eq = segment.indexOf("=");
+      if (eq < 0) return false;
+      const key = segment.slice(0, eq).trim();
+      const value = segment.slice(eq + 1).trim();
+      if (key !== "t" && key !== "v1") return false;
+      parts.set(key, value);
+    }
 
-  const expected = createHmac("sha256", secret).update(rawBody).digest("hex");
-  const a = Buffer.from(expected);
-  const b = Buffer.from(provided);
-  return a.length === b.length && timingSafeEqual(a, b);
+    const timestampText = parts.get("t");
+    const v1 = parts.get("v1");
+    if (!timestampText || !v1) return false;
+    if (!/^(0|[1-9]\d*)$/.test(timestampText)) return false;
+    if (!/^[A-Za-z0-9+/]+={0,2}$/.test(v1)) return false;
+
+    const timestamp = Number(timestampText);
+    if (!Number.isSafeInteger(timestamp)) return false;
+    const now = Math.floor(Date.now() / 1000);
+    if (Math.abs(now - timestamp) > MONIME_WEBHOOK_TOLERANCE_SEC) return false;
+
+    const provided = Buffer.from(v1, "base64");
+    if (provided.length !== 32 || provided.toString("base64") !== v1) return false;
+
+    const bodyBuf = Buffer.from(rawBody, "utf8");
+    const signed = Buffer.concat([Buffer.from(`${timestampText}_`, "utf8"), bodyBuf]);
+    const expected = createHmac("sha256", secret).update(signed).digest();
+
+    return expected.length === provided.length && timingSafeEqual(expected, provided);
+  } catch {
+    return false;
+  }
 }
 
 /*

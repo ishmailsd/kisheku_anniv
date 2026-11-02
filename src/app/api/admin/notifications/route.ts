@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { getAdminSession, unauthorized } from "@/lib/guards";
+import { requireFullAdmin, unauthorized } from "@/lib/guards";
 
 /*
  * GET /api/admin/notifications?type=rsvp|pledge|photo|system&limit=50
@@ -16,7 +16,7 @@ import { getAdminSession, unauthorized } from "@/lib/guards";
  */
 
 export async function GET(req: NextRequest) {
-  if (!(await getAdminSession())) return unauthorized();
+  if (!(await requireFullAdmin())) return unauthorized();
 
   const { searchParams } = req.nextUrl;
   const type = searchParams.get("type");
@@ -35,7 +35,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST() {
-  if (!(await getAdminSession())) return unauthorized();
+  if (!(await requireFullAdmin())) return unauthorized();
 
   await db.adminNotification.updateMany({
     where: { isRead: false },

@@ -7,6 +7,7 @@ import {
   verifyAdminSession,
   verifyAshobiSession,
   verifyGuestSession,
+  type AdminRole,
   type AdminSessionPayload,
   type AshobiSessionPayload,
   type GuestSessionPayload,
@@ -14,16 +15,41 @@ import {
 
 /*
  * Server-side session guards for API routes and server components.
+ *
+ * Roles (JWT claim `role`):
+ *   admin — full panel
+ *   usher — door check-in only (legacy cookies without role → treated as admin)
  */
 
 export async function getAdminSession(): Promise<AdminSessionPayload | null> {
   const token = (await cookies()).get(ADMIN_COOKIE)?.value;
   if (!token) return null;
   try {
-    return await verifyAdminSession(token);
+    const session = await verifyAdminSession(token);
+    // Back-compat: sessions minted before role claim
+    if (!session.role) {
+      return { ...session, role: "admin" as AdminRole };
+    }
+    return session;
   } catch {
     return null;
   }
+}
+
+/** Any logged-in staff (admin or usher). */
+export async function requireStaffSession(): Promise<AdminSessionPayload | null> {
+  return getAdminSession();
+}
+
+/** Full admin only — use on mutating / sensitive admin APIs. */
+export async function requireFullAdmin(): Promise<AdminSessionPayload | null> {
+  const session = await getAdminSession();
+  if (!session || session.role === "usher") return null;
+  return session;
+}
+
+export function forbidden() {
+  return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 }
 
 export async function getAshobiSession(): Promise<AshobiSessionPayload | null> {

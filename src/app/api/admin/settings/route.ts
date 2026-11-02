@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getAdminSession, unauthorized } from "@/lib/guards";
+import { requireFullAdmin, unauthorized } from "@/lib/guards";
 import { getGuestUploadCap, setGuestUploadCap } from "@/lib/guest";
 
 /*
@@ -10,13 +10,13 @@ import { getGuestUploadCap, setGuestUploadCap } from "@/lib/guest";
  */
 
 export async function GET() {
-  if (!(await getAdminSession())) return unauthorized();
+  if (!(await requireFullAdmin())) return unauthorized();
   const guestUploadCap = await getGuestUploadCap();
   return NextResponse.json({ guestUploadCap });
 }
 
 export async function PATCH(req: NextRequest) {
-  if (!(await getAdminSession())) return unauthorized();
+  if (!(await requireFullAdmin())) return unauthorized();
 
   const body = await req.json();
   const raw = Number(body?.guestUploadCap);

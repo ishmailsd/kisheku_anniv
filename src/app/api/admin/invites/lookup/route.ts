@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { getAdminSession, unauthorized } from "@/lib/guards";
+import { requireStaffSession, unauthorized } from "@/lib/guards";
 import { parseInviteToken } from "@/lib/invite";
 
 /*
@@ -9,7 +9,7 @@ import { parseInviteToken } from "@/lib/invite";
  */
 
 export async function GET(req: NextRequest) {
-  if (!(await getAdminSession())) return unauthorized();
+  if (!(await requireStaffSession())) return unauthorized();
 
   const q = req.nextUrl.searchParams.get("q") ?? "";
   const token = parseInviteToken(q);

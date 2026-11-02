@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { getAdminSession, unauthorized } from "@/lib/guards";
+import { requireFullAdmin, unauthorized } from "@/lib/guards";
 import {
   generateInviteToken,
   invitePublicUrl,
@@ -59,7 +59,7 @@ function shapeAdmin(party: {
 }
 
 export async function GET(req: NextRequest) {
-  if (!(await getAdminSession())) return unauthorized();
+  if (!(await requireFullAdmin())) return unauthorized();
 
   const table = req.nextUrl.searchParams.get("table")?.trim() || undefined;
 
@@ -72,7 +72,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  if (!(await getAdminSession())) return unauthorized();
+  if (!(await requireFullAdmin())) return unauthorized();
 
   const parsed = createSchema.safeParse(await req.json());
   if (!parsed.success) {

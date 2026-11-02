@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { getAdminSession, unauthorized } from "@/lib/guards";
+import { requireFullAdmin, unauthorized } from "@/lib/guards";
 import { deleteFromGCS } from "@/lib/storage";
 
 /*
@@ -9,7 +9,7 @@ import { deleteFromGCS } from "@/lib/storage";
  */
 
 export async function GET(req: NextRequest) {
-  if (!(await getAdminSession())) return unauthorized();
+  if (!(await requireFullAdmin())) return unauthorized();
 
   const includeHidden = req.nextUrl.searchParams.get("all") === "1";
   const photos = await db.guestPhoto.findMany({

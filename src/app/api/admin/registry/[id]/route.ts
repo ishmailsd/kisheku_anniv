@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { getAdminSession, unauthorized } from "@/lib/guards";
+import { requireFullAdmin, unauthorized } from "@/lib/guards";
 
 /*
  * PATCH  /api/admin/registry/[id]  — update any subset of item fields
@@ -29,7 +29,7 @@ export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  if (!(await getAdminSession())) return unauthorized();
+  if (!(await requireFullAdmin())) return unauthorized();
 
   const { id } = await params;
   const parsed = patchSchema.safeParse(await req.json());
@@ -71,7 +71,7 @@ export async function DELETE(
   _req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  if (!(await getAdminSession())) return unauthorized();
+  if (!(await requireFullAdmin())) return unauthorized();
 
   const { id } = await params;
   const pledgeCount = await db.pledge.count({ where: { itemId: id } });

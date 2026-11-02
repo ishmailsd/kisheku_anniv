@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { randomInt } from "crypto";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { getAdminSession, unauthorized } from "@/lib/guards";
+import { requireFullAdmin, unauthorized } from "@/lib/guards";
 
 /*
  * GET  /api/admin/ashobi-codes
@@ -32,14 +32,14 @@ function generateCode(): string {
 }
 
 export async function GET() {
-  if (!(await getAdminSession())) return unauthorized();
+  if (!(await requireFullAdmin())) return unauthorized();
 
   const codes = await db.ashobiCode.findMany({ orderBy: { createdAt: "desc" } });
   return NextResponse.json({ codes });
 }
 
 export async function POST(req: NextRequest) {
-  if (!(await getAdminSession())) return unauthorized();
+  if (!(await requireFullAdmin())) return unauthorized();
 
   const parsed = createSchema.safeParse(await req.json());
   if (!parsed.success) {

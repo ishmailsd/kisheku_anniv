@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { getAdminSession, unauthorized } from "@/lib/guards";
+import { requireFullAdmin, unauthorized } from "@/lib/guards";
 import {
   CANONICAL_REGISTRY_ITEMS,
   SHARE_PRICE_LEONES,
@@ -19,7 +19,7 @@ import {
  */
 
 export async function POST() {
-  if (!(await getAdminSession())) return unauthorized();
+  if (!(await requireFullAdmin())) return unauthorized();
 
   const existing = await db.registryItem.findMany({
     include: { _count: { select: { pledges: true } } },

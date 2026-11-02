@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { getAdminSession, unauthorized } from "@/lib/guards";
+import { requireFullAdmin, unauthorized } from "@/lib/guards";
 
 /*
  * GET  /api/admin/registry
@@ -28,7 +28,7 @@ const itemSchema = z.object({
 });
 
 export async function GET() {
-  if (!(await getAdminSession())) return unauthorized();
+  if (!(await requireFullAdmin())) return unauthorized();
 
   const items = await db.registryItem.findMany({
     orderBy: { sortOrder: "asc" },
@@ -39,7 +39,7 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  if (!(await getAdminSession())) return unauthorized();
+  if (!(await requireFullAdmin())) return unauthorized();
 
   const parsed = itemSchema.safeParse(await req.json());
   if (!parsed.success) {

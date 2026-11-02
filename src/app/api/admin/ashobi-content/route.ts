@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getAdminSession, unauthorized } from "@/lib/guards";
+import { requireFullAdmin, unauthorized } from "@/lib/guards";
 import {
   deleteFromGCS,
   isGalleryAsset,
@@ -37,7 +37,7 @@ function mapSection(section: Section) {
 }
 
 export async function GET(req: NextRequest) {
-  if (!(await getAdminSession())) return unauthorized();
+  if (!(await requireFullAdmin())) return unauthorized();
 
   const section = req.nextUrl.searchParams.get("section") ?? "all";
 
@@ -57,7 +57,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-  if (!(await getAdminSession())) return unauthorized();
+  if (!(await requireFullAdmin())) return unauthorized();
 
   try {
     const body = await req.json();

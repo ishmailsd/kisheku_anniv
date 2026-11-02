@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { getAdminSession, unauthorized } from "@/lib/guards";
+import { requireFullAdmin, unauthorized } from "@/lib/guards";
 
 /*
  * GET /api/admin/pledges?status=PENDING
@@ -10,7 +10,7 @@ import { getAdminSession, unauthorized } from "@/lib/guards";
  */
 
 export async function GET(req: NextRequest) {
-  if (!(await getAdminSession())) return unauthorized();
+  if (!(await requireFullAdmin())) return unauthorized();
 
   const status = req.nextUrl.searchParams.get("status") ?? undefined;
 

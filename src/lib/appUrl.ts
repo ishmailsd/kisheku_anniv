@@ -1,7 +1,8 @@
 /*
  * Canonical public site URL — used for invite links, Monime redirects, QR codes.
  *
- * Production domain: https://shekish.com
+ * Production: prefer https://www.shekish.com (Vercel currently 308s apex → www).
+ * Monime webhooks must hit the non-redirect host or deliveries fail as non-2xx.
  * Override anytime with NEXT_PUBLIC_APP_URL (no trailing slash).
  *
  * Localhost fallback is ONLY for local `next dev` when the env var is unset.
@@ -9,7 +10,7 @@
  * dead links in WhatsApp invite messages.
  */
 
-export const PRODUCTION_APP_URL = "https://shekish.com";
+export const PRODUCTION_APP_URL = "https://www.shekish.com";
 
 export function appBaseUrl(): string {
   const fromEnv = process.env.NEXT_PUBLIC_APP_URL?.trim().replace(/\/$/, "");

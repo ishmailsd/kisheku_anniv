@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "crypto";
-import { getAdminSession, unauthorized } from "@/lib/guards";
+import { requireFullAdmin, unauthorized } from "@/lib/guards";
 import { uploadToGCS } from "@/lib/storage";
 
 /*
@@ -19,7 +19,7 @@ const ALLOWED_FOLDERS = new Set(["registry", "ashobi/henna", "ashobi/dance", "gu
 const MAX_BYTES = 25 * 1024 * 1024; // 25MB
 
 export async function POST(req: NextRequest) {
-  if (!(await getAdminSession())) return unauthorized();
+  if (!(await requireFullAdmin())) return unauthorized();
 
   try {
     const form = await req.formData();

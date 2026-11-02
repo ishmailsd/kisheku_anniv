@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { getAdminSession, unauthorized } from "@/lib/guards";
+import { requireStaffSession, unauthorized } from "@/lib/guards";
 import { parseInviteToken } from "@/lib/invite";
 
 /*
@@ -22,7 +22,7 @@ const schema = z.object({
 });
 
 export async function POST(req: NextRequest) {
-  if (!(await getAdminSession())) return unauthorized();
+  if (!(await requireStaffSession())) return unauthorized();
 
   const parsed = schema.safeParse(await req.json());
   if (!parsed.success) {

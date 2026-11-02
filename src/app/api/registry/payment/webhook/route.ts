@@ -7,9 +7,10 @@ import { parseMonimeWebhookPayload, verifyMonimeWebhook } from "@/lib/payment";
  *
  * Monime webhook receiver (Caph envelope: event.name + object + data).
  * Configure in Monime dashboard:
- *   URL:    https://shekish.com/api/registry/payment/webhook
+ *   URL:    https://www.shekish.com/api/registry/payment/webhook
+ *           (use www — apex shekish.com 308-redirects; Monime treats that as failure)
  *   Events: checkout_session.completed | expired | cancelled
- *   Secret: MONIME_WEBHOOK_SECRET (HMAC)
+ *   Secret: MONIME_WEBHOOK_SECRET (same HS256 secret; header t=…,v1=base64)
  *
  * Contract (unchanged for Monime; additive fields only):
  *   Response: { received: true, matched: boolean, pledgeId?, event?, action? }

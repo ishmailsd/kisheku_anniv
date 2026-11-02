@@ -22,8 +22,13 @@ export interface AshobiSessionPayload extends JWTPayload {
   code: string;
 }
 
+/** Full couple admin vs door usher (env credentials, Approach A). */
+export type AdminRole = "admin" | "usher";
+
 export interface AdminSessionPayload extends JWTPayload {
-  sub: string; // Admin email
+  sub: string; // Email
+  /** Present on new logins; omit on legacy cookies → treated as admin */
+  role?: AdminRole;
 }
 
 function secretKey(envVar: string): Uint8Array {
@@ -72,7 +77,7 @@ export function verifyAshobiSession(token: string) {
 // ── Admin ───────────────────────────────────────────────────
 export const ADMIN_COOKIE = "admin_session";
 
-export function signAdminSession(payload: { sub: string }) {
+export function signAdminSession(payload: { sub: string; role: AdminRole }) {
   return sign(payload, "ADMIN_SESSION_SECRET", "24h");
 }
 

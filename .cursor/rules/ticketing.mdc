@@ -12,3 +12,4 @@ alwaysApply: true
 - **Door:** `/admin/check-in` — lookup + confirm via `/api/admin/invites/check-in`. Partial check-in supported (`checkedInCount`).
 - **Seating:** `tableNumber` / `tableNotes` on the party; chart on `/admin/invites`. Table photo QR (`/admin/qr` → `/guest-photos?table=N`) is unrelated to entry tickets.
 - **No public homepage RSVP** — replies are invite-only. `POST /api/rsvp` returns 410. Do not add `/admin/rsvp`; list replies on `/admin/invites`. Dashboard invite counts read `InviteParty` only. Legacy `Rsvp` collection may still exist unused.
+- **Ushers (Approach A):** `USHER_EMAIL` + `USHER_PASSWORD_HASH` on Vercel. Same `/admin/login`; JWT `role=usher` → `/admin/check-in` only (proxy + API `requireStaffSession` / `requireFullAdmin`).

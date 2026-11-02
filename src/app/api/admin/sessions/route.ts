@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { getAdminSession, unauthorized } from "@/lib/guards";
+import { requireFullAdmin, unauthorized } from "@/lib/guards";
 import { getGuestUploadCap } from "@/lib/guest";
 
 /*
@@ -11,7 +11,7 @@ import { getGuestUploadCap } from "@/lib/guest";
  */
 
 export async function GET() {
-  if (!(await getAdminSession())) return unauthorized();
+  if (!(await requireFullAdmin())) return unauthorized();
 
   const [sessions, uploadCap] = await Promise.all([
     db.guestSession.findMany({
