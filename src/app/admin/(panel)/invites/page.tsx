@@ -1,11 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { ExternalLink, Loader2, Trash2 } from "lucide-react";
+import { Contact, ExternalLink, Loader2, Trash2 } from "lucide-react";
+import {
+  isContactPickerSupported,
+  pickContactFromDevice,
+} from "@/lib/contactPicker";
 
 /*
  * /admin/invites — compose at send time + list + seating.
  * Create → Open WhatsApp (wa.me) with the private /invite/<token> link.
+ * Contact pick uses Contact Picker API when available (mainly Chrome Android).
  */
 
 type Invite = {
@@ -87,6 +92,8 @@ export default function AdminInvitesPage() {
   const [tableFilter, setTableFilter] = useState<string>("all");
   const [doorFilter, setDoorFilter] = useState<DoorFilter>("all");
   const [search, setSearch] = useState("");
+  const [contactsSupported, setContactsSupported] = useState(false);
+  const [pickingContact, setPickingContact] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -103,6 +110,35 @@ export default function AdminInvitesPage() {
   useEffect(() => {
     load();
   }, [load]);
+
+  useEffect(() => {
+    setContactsSupported(isContactPickerSupported());
+  }, []);
+
+  const pickFromContacts = async () => {
+    setPickingContact(true);
+    setMsg("");
+    try {
+      const picked = await pickContactFromDevice();
+      if (!picked) {
+        setMsg("No contact selected (or picker unavailable). You can still type the phone.");
+        return;
+      }
+      setForm((prev) => ({
+        ...prev,
+        displayName: picked.displayName || prev.displayName,
+        phone: picked.phone || prev.phone,
+        email: picked.email || prev.email,
+      }));
+      setMsg(
+        picked.phone
+          ? `Filled from contacts — check the number, then Create & open WhatsApp.`
+          : `Name filled — add a WhatsApp phone number below.`
+      );
+    } finally {
+      setPickingContact(false);
+    }
+  };
 
   const tableOptions = useMemo(() => {
     const set = new Set<string>();
@@ -227,7 +263,24 @@ export default function AdminInvitesPage() {
       </header>
 
       <form onSubmit={createInvite} className="glass space-y-3 rounded-2xl p-5">
-        <p className="text-[11px] uppercase tracking-widest text-amber-100/40">Compose & send</p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-[11px] uppercase tracking-widest text-amber-100/40">Compose & send</p>
+          {contactsSupported ? (
+            <button
+              type="button"
+              onClick={pickFromContacts}
+              disabled={pickingContact || saving}
+              className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-xs text-amber-200 hover:bg-amber-500/20 disabled:opacity-50"
+            >
+              <Contact size={14} />
+              {pickingContact ? "Opening contacts…" : "Pick from contacts"}
+            </button>
+          ) : (
+            <p className="text-[11px] text-amber-100/35">
+              Contact pick works on Chrome Android — on iPhone type or paste the number
+            </p>
+          )}
+        </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="sm:col-span-2">
             <label className="form-label" htmlFor="displayName">
@@ -264,9 +317,11 @@ export default function AdminInvitesPage() {
             <input
               id="phone"
               className="form-input"
-              placeholder="076…"
+              placeholder="076… or paste from Contacts"
               value={form.phone}
               onChange={(e) => setForm({ ...form, phone: e.target.value })}
+              inputMode="tel"
+              autoComplete="tel"
             />
           </div>
           <div>

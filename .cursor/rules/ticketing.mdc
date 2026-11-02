@@ -6,7 +6,7 @@ alwaysApply: true
 # Ticketing & seating
 
 - **Source of truth:** `InviteParty` (`invite_parties`) — one party = one private token = one QR.
-- **Compose at send time:** `/admin/invites` → POST `/api/admin/invites` → `wa.me` with `/invite/<token>`. Do not require a pre-loaded guest list.
+- **Compose at send time:** `/admin/invites` → POST `/api/admin/invites` → `wa.me` with `/invite/<token>`. Do not require a pre-loaded guest list. Optional “Pick from contacts” via Contact Picker API (Chrome Android); iPhone must type/paste — WebKit does not expose contacts to the web.
 - **Guest:** `/invite/[token]` RSVP; attending=yes shows ticket QR (same URL). No OTP. Page links to `/` + `#details` / `#registry`; successful load stores token in `localStorage` (`kisheku_invite_token`) so homepage nav can show “Your ticket”.
 - **Resend:** Same token — Admin → Invites → WhatsApp icon or Copy link. Do not mint a new party/token to resend.
 - **Door:** `/admin/check-in` — lookup + confirm via `/api/admin/invites/check-in`. Partial check-in supported (`checkedInCount`).
