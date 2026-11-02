@@ -3,18 +3,17 @@ import { db } from "@/lib/db";
 import { SITE_CONFIG } from "@/lib/constants";
 
 /*
- * Registry contribution emails (Resend — optional).
+ * Registry contribution emails (Resend — optional, OFF by default).
  *
- * Trigger: only when a pledge first becomes PAID (webhook, return-URL verify,
- * or admin “Confirm paid”). Idempotent via Pledge.thankYouSentAt.
+ * Couple currently thanks guests on WhatsApp. Call sites still invoke this on
+ * first PAID; sending only runs when SEND_REGISTRY_THANK_YOU=true plus Resend env.
  *
- * Env (already in .env.example):
- *   RESEND_API_KEY     — required to send; if unset, no-op (payments still work)
- *   RSVP_EMAIL_FROM    — verified sender (or onboarding@resend.dev for tests)
- *   RSVP_EMAIL_TO      — couple alert inbox
+ * Trigger paths: webhook / return-URL verify / admin “Confirm paid”.
+ * Idempotent via Pledge.thankYouSentAt.
  *
- * Frontend: none — called from payment webhook / verify / admin pledges PATCH.
- * Guest form still requires email (phone optional) so thank-yous can send.
+ * Env:
+ *   SEND_REGISTRY_THANK_YOU=true  — master switch (default: off)
+ *   RESEND_API_KEY, RSVP_EMAIL_FROM, RSVP_EMAIL_TO
  */
 
 function resendClient(): Resend | null {
@@ -40,11 +39,20 @@ function coupleTo(): string | null {
  * Safe to call on every PAID path — skips if already thanked or Resend unset.
  * Never throws to callers (logs + returns); payment confirmation must not fail.
  */
+/** Master switch — off unless explicitly "true" (couple uses WhatsApp thanks for now). */
+export function isRegistryThankYouEmailEnabled(): boolean {
+  return process.env.SEND_REGISTRY_THANK_YOU?.trim().toLowerCase() === "true";
+}
+
 export async function sendPledgePaidEmails(pledgeId: string): Promise<{
   sent: boolean;
   skipped?: string;
 }> {
   try {
+    if (!isRegistryThankYouEmailEnabled()) {
+      return { sent: false, skipped: "feature_disabled" };
+    }
+
     const pledge = await db.pledge.findUnique({
       where: { id: pledgeId },
       include: { item: { select: { name: true } } },
