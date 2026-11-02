@@ -65,7 +65,7 @@ export default function AdminRegistryPage() {
   type PledgeRow = {
     id: string;
     guestName: string;
-    guestEmail: string;
+    guestEmail: string | null;
     guestPhone: string | null;
     slots: number;
     amountSLL: number;
@@ -563,9 +563,14 @@ export default function AdminRegistryPage() {
                   <tr key={p.id} className="border-b border-white/5 text-amber-100/70">
                     <td className="px-3 py-2.5">
                       <div className="text-amber-100">{p.guestName}</div>
-                      <div className="text-xs text-amber-100/35">{p.guestEmail}</div>
+                      {p.guestEmail && (
+                        <div className="text-xs text-amber-100/35">{p.guestEmail}</div>
+                      )}
                       {p.guestPhone && (
                         <div className="text-xs text-amber-100/35">{p.guestPhone}</div>
+                      )}
+                      {!p.guestEmail && !p.guestPhone && (
+                        <div className="text-xs text-amber-100/35">No contact</div>
                       )}
                     </td>
                     <td className="px-3 py-2.5 text-amber-100/80">{p.item.name}</td>
@@ -618,7 +623,9 @@ export default function AdminRegistryPage() {
                   </p>
                   <p className="text-xs text-amber-100/45">
                     {p.paymentMethod} · Le {p.amountSLL.toLocaleString()}
-                    {p.manualNote ? ` · ref: ${p.manualNote}` : ""} · {p.guestEmail}
+                    {p.manualNote ? ` · ref: ${p.manualNote}` : ""}
+                    {p.guestEmail ? ` · ${p.guestEmail}` : ""}
+                    {p.guestPhone ? ` · ${p.guestPhone}` : ""}
                   </p>
                 </div>
                 <button

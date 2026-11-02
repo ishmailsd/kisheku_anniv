@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
+import { createPortal } from "react-dom";
 import QRCode from "react-qr-code";
 import { CheckCircle2, Loader2, Ticket, Home, Gift } from "lucide-react";
 import { SITE_CONFIG } from "@/lib/constants";
@@ -10,8 +11,8 @@ import { rememberInviteToken } from "@/lib/inviteStorage";
 
 /*
  * Guest private invite — RSVP + ticket QR (same link).
- * Public; no admin session. Token is the credential.
- * Remembers token in localStorage so the main site can link “Your ticket”.
+ * After RSVP: countdown → homepage (cancelable) + Open celebration site.
+ * Before RSVP: leaving for main site prompts “RSVP later?” confirm.
  */
 
 type Invite = {
@@ -30,19 +31,29 @@ type Invite = {
   ticketUrl: string;
 };
 
+const COUNTDOWN_YES_SEC = 10;
+const COUNTDOWN_NO_SEC = 6;
+
 export default function InviteTicketPage() {
   const params = useParams();
+  const router = useRouter();
   const token = String(params.token ?? "");
   const [invite, setInvite] = useState<Invite | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [mounted, setMounted] = useState(false);
 
   const [attending, setAttending] = useState<"yes" | "no" | "">("");
   const [seatsClaimed, setSeatsClaimed] = useState(1);
   const [mealPref, setMealPref] = useState("no_preference");
   const [dietary, setDietary] = useState("");
   const [message, setMessage] = useState("");
+
+  const [countdown, setCountdown] = useState<number | null>(null);
+  const [leaveHref, setLeaveHref] = useState<string | null>(null);
+
+  useEffect(() => setMounted(true), []);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -71,6 +82,17 @@ export default function InviteTicketPage() {
     if (token) load();
   }, [token, load]);
 
+  // Countdown after a fresh RSVP this session
+  useEffect(() => {
+    if (countdown === null) return;
+    if (countdown <= 0) {
+      router.push("/");
+      return;
+    }
+    const t = window.setTimeout(() => setCountdown((c) => (c === null ? null : c - 1)), 1000);
+    return () => window.clearTimeout(t);
+  }, [countdown, router]);
+
   const submitRsvp = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!attending) return;
@@ -91,11 +113,30 @@ export default function InviteTicketPage() {
       const json = await res.json();
       if (!res.ok) throw new Error(json.error ?? "Could not save RSVP.");
       setInvite(json.invite);
+      setCountdown(attending === "yes" ? COUNTDOWN_YES_SEC : COUNTDOWN_NO_SEC);
+      window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Save failed.");
     } finally {
       setSaving(false);
     }
+  };
+
+  const needsRsvpGate = Boolean(invite && !invite.attending);
+
+  const requestSiteNav = (href: string) => {
+    if (needsRsvpGate) {
+      setLeaveHref(href);
+      return;
+    }
+    router.push(href);
+  };
+
+  const confirmLeaveWithoutRsvp = () => {
+    if (!leaveHref) return;
+    const href = leaveHref;
+    setLeaveHref(null);
+    router.push(href);
   };
 
   if (loading) {
@@ -121,32 +162,68 @@ export default function InviteTicketPage() {
 
   const showTicket = invite.attending === "yes";
 
+  const leaveModal =
+    leaveHref && mounted
+      ? createPortal(
+          <>
+            <div
+              className="fixed inset-0 z-[100] bg-black/60"
+              onClick={() => setLeaveHref(null)}
+            />
+            <div className="fixed inset-x-4 top-[20vh] z-[101] mx-auto max-w-sm rounded-3xl border border-white/15 bg-[#241539] p-6 shadow-2xl">
+              <p className="font-serif text-xl text-amber-200">Reply later?</p>
+              <p className="mt-2 text-sm text-amber-100/60">
+                You haven&apos;t RSVP&apos;d yet. You can continue to the celebration site — your
+                invite link stays valid, and <strong className="text-amber-100/80">Your ticket</strong>{" "}
+                will appear in the menu when you&apos;re ready to reply.
+              </p>
+              <div className="mt-5 flex flex-col gap-2">
+                <button type="button" className="glass-btn w-full" onClick={() => setLeaveHref(null)}>
+                  Stay and RSVP
+                </button>
+                <button
+                  type="button"
+                  className="glass-btn glass-btn-white w-full"
+                  onClick={confirmLeaveWithoutRsvp}
+                >
+                  Continue to site
+                </button>
+              </div>
+            </div>
+          </>,
+          document.body
+        )
+      : null;
+
   return (
     <main className="relative z-10 mx-auto min-h-screen max-w-lg px-6 py-12">
       <nav
         className="mb-8 flex flex-wrap items-center justify-center gap-2 text-sm"
         aria-label="Invite shortcuts"
       >
-        <Link
-          href="/"
+        <button
+          type="button"
+          onClick={() => requestSiteNav("/")}
           className="glass inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-amber-100/80 transition-colors hover:text-amber-100"
         >
           <Home size={14} aria-hidden />
           Celebration site
-        </Link>
-        <Link
-          href="/#details"
+        </button>
+        <button
+          type="button"
+          onClick={() => requestSiteNav("/#details")}
           className="glass inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-amber-100/80 transition-colors hover:text-amber-100"
         >
           Details
-        </Link>
-        <Link
-          href="/#registry"
+        </button>
+        <button
+          type="button"
+          onClick={() => requestSiteNav("/#registry")}
           className="glass inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-amber-100/80 transition-colors hover:text-amber-100"
         >
           <Gift size={14} aria-hidden />
           Registry
-        </Link>
+        </button>
       </nav>
 
       <div className="mb-8 text-center">
@@ -163,6 +240,41 @@ export default function InviteTicketPage() {
         </p>
       </div>
 
+      {countdown !== null && (
+        <div className="glass mb-8 space-y-3 rounded-3xl p-6 text-center">
+          <p className="font-serif text-xl text-amber-200">
+            {invite.attending === "yes" ? "You're on the list" : "Reply saved"}
+          </p>
+          <p className="text-sm text-amber-100/60">
+            {invite.attending === "yes"
+              ? "Your entry QR is below. Explore our story, details & gifts on the celebration site."
+              : "You can still browse the celebration site anytime."}
+          </p>
+          <p className="text-xs text-amber-100/45">
+            Opening celebration site in {countdown}…
+          </p>
+          <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
+            <button
+              type="button"
+              className="glass-btn !px-5 !py-2.5 !text-sm"
+              onClick={() => {
+                setCountdown(null);
+                router.push("/");
+              }}
+            >
+              Open celebration site
+            </button>
+            <button
+              type="button"
+              className="glass-btn glass-btn-white !px-5 !py-2.5 !text-sm"
+              onClick={() => setCountdown(null)}
+            >
+              {invite.attending === "yes" ? "Stay on ticket" : "Stay here"}
+            </button>
+          </div>
+        </div>
+      )}
+
       {showTicket && (
         <div className="glass mb-8 flex flex-col items-center gap-4 rounded-3xl p-6 text-center">
           <CheckCircle2 className="text-amber-300" size={28} />
@@ -174,6 +286,15 @@ export default function InviteTicketPage() {
           <div className="rounded-2xl bg-white p-4">
             <QRCode value={invite.ticketUrl} size={180} level="M" />
           </div>
+          {countdown === null && invite.attending === "yes" && (
+            <button
+              type="button"
+              className="glass-btn !px-5 !py-2.5 !text-sm"
+              onClick={() => router.push("/")}
+            >
+              Open celebration site
+            </button>
+          )}
           <p className="max-w-[14rem] break-all text-[10px] text-amber-100/35">{invite.ticketUrl}</p>
           {invite.checkedIn && (
             <p className="text-xs text-amber-300/80">
@@ -183,12 +304,19 @@ export default function InviteTicketPage() {
         </div>
       )}
 
-      {invite.attending === "no" && (
-        <div className="glass mb-8 rounded-3xl p-6 text-center">
+      {invite.attending === "no" && countdown === null && (
+        <div className="glass mb-8 space-y-3 rounded-3xl p-6 text-center">
           <p className="font-serif text-xl text-amber-200">We&apos;ll miss you</p>
           <p className="mt-2 text-sm text-amber-100/55">
             Your decline is recorded. You can change your reply below if plans change.
           </p>
+          <button
+            type="button"
+            className="glass-btn !px-5 !py-2.5 !text-sm"
+            onClick={() => router.push("/")}
+          >
+            Open celebration site
+          </button>
         </div>
       )}
 
@@ -290,12 +418,12 @@ export default function InviteTicketPage() {
       </form>
 
       <p className="mt-8 text-center text-xs text-amber-100/40">
-        This page is your invitation &amp; ticket.{" "}
-        <Link href="/" className="text-amber-200/70 underline-offset-2 hover:underline">
-          Browse the celebration site
-        </Link>
-        {" — "}use <span className="text-amber-100/55">Your ticket</span> in the menu to return here.
+        This page is your invitation &amp; ticket. Use{" "}
+        <span className="text-amber-100/55">Your ticket</span> in the celebration site menu to return
+        here.
       </p>
+
+      {leaveModal}
     </main>
   );
 }

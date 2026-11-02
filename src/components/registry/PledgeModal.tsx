@@ -62,14 +62,22 @@ export default function PledgeModal({ item, onClose }: PledgeModalProps) {
     setLoading(true);
     setError("");
     try {
+      const email = guestEmail.trim();
+      const phone = guestPhone.trim();
+      if (!email && !phone) {
+        setError("Add an email or phone number so we can reach you.");
+        setLoading(false);
+        setStep("details");
+        return;
+      }
       const pledgeRes = await fetch("/api/registry/pledge", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           itemId: item.id,
-          guestName,
-          guestEmail,
-          guestPhone: guestPhone || undefined,
+          guestName: guestName.trim(),
+          guestEmail: email || undefined,
+          guestPhone: phone || undefined,
           slots,
           notes: notes || undefined,
         }),
@@ -161,6 +169,11 @@ export default function PledgeModal({ item, onClose }: PledgeModalProps) {
             className="space-y-3"
             onSubmit={(e) => {
               e.preventDefault();
+              setError("");
+              if (!guestEmail.trim() && !guestPhone.trim()) {
+                setError("Add an email or phone number so we can reach you.");
+                return;
+              }
               setStep("pay");
             }}
           >
@@ -182,20 +195,19 @@ export default function PledgeModal({ item, onClose }: PledgeModalProps) {
             </div>
             <div>
               <label className="form-label" htmlFor="guestEmail">
-                Email *
+                Email
               </label>
               <input
                 id="guestEmail"
                 type="email"
                 className="form-input"
-                required
                 value={guestEmail}
                 onChange={(e) => setGuestEmail(e.target.value)}
               />
             </div>
             <div>
               <label className="form-label" htmlFor="guestPhone">
-                Phone (optional)
+                Phone (WhatsApp)
               </label>
               <input
                 id="guestPhone"
@@ -206,6 +218,7 @@ export default function PledgeModal({ item, onClose }: PledgeModalProps) {
                 onChange={(e) => setGuestPhone(e.target.value)}
               />
             </div>
+            <p className="text-[11px] text-amber-100/40">Email or phone required (both welcome).</p>
             <div>
               <label className="form-label" htmlFor="notes">
                 Message (optional)
@@ -218,6 +231,7 @@ export default function PledgeModal({ item, onClose }: PledgeModalProps) {
                 onChange={(e) => setNotes(e.target.value)}
               />
             </div>
+            {error && <p className="form-error">{error}</p>}
             <div className="flex gap-2 pt-2">
               <button
                 type="button"

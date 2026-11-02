@@ -36,7 +36,8 @@ interface InitiatePaymentParams {
   /** Per-share leone amount (should be 100). */
   sharePriceLeone: number;
   customerName: string;
-  customerEmail: string;
+  /** Optional — phone-only pledges omit email */
+  customerEmail?: string | null;
   itemName: string;
 }
 
@@ -116,7 +117,7 @@ export async function initiateMonimePayment(params: InitiatePaymentParams): Prom
       callbackState: params.pledgeId,
       metadata: {
         pledgeId: params.pledgeId,
-        guestEmail: params.customerEmail,
+        ...(params.customerEmail ? { guestEmail: params.customerEmail } : {}),
         guestName: params.customerName,
         slots: String(params.slots),
         sharePriceLeone: String(params.sharePriceLeone),

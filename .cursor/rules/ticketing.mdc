@@ -7,7 +7,7 @@ alwaysApply: true
 
 - **Source of truth:** `InviteParty` (`invite_parties`) — one party = one private token = one QR.
 - **Compose at send time:** `/admin/invites` → POST `/api/admin/invites` → `wa.me` with `/invite/<token>`. Do not require a pre-loaded guest list. Optional “Pick from contacts” via Contact Picker API (Chrome Android); iPhone must type/paste — WebKit does not expose contacts to the web.
-- **Guest:** `/invite/[token]` RSVP; attending=yes shows ticket QR (same URL). No OTP. Page links to `/` + `#details` / `#registry`; successful load stores token in `localStorage` (`kisheku_invite_token`) so homepage nav can show “Your ticket”.
+- **Guest:** `/invite/[token]` RSVP; attending=yes shows ticket QR (same URL). No OTP. After RSVP: countdown → `/` (10s yes / 6s no) + Open celebration site / Stay. Before RSVP, Celebration site / Details / Registry confirm “reply later?”. Token in `localStorage` (`kisheku_invite_token`) → homepage “Your ticket”.
 - **Resend:** Same token — Admin → Invites → WhatsApp icon or Copy link. Do not mint a new party/token to resend.
 - **Door:** `/admin/check-in` — lookup + confirm via `/api/admin/invites/check-in`. Partial check-in supported (`checkedInCount`). Lookup accepts token/URL **or guest name**; read-only **roster** via `GET /api/admin/invites/roster` (staff) with RSVP/table/door filters — ushers do **not** get `/admin/invites` compose/delete.
 - **Seating:** `tableNumber` / `tableNotes` on the party; chart on `/admin/invites`. Table photo QR (`/admin/qr` → `/guest-photos?table=N`) is unrelated to entry tickets.

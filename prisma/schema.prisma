@@ -43,7 +43,8 @@ model Pledge {
   item          RegistryItem @relation(fields: [itemId], references: [id])
   itemId        String       @db.ObjectId
   guestName     String
-  guestEmail    String
+  /** Optional — require email or phone at API (WhatsApp thanks; Resend if enabled) */
+  guestEmail    String?
   guestPhone    String?
   slots         Int          @default(1) // Number of divisions this guest is covering
   amountSLL     Float // slots × pricePerSlotSLL

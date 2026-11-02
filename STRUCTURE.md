@@ -4,8 +4,8 @@
 > Deploy: attach domain on Vercel, set `NEXT_PUBLIC_APP_URL`, optional `MONIME_WEBHOOK_SECRET`.
 > Guest photo wall: anonymous httpOnly cookie; admin-editable upload cap; **20MB**/file.
 > Ashobi: code-gated; GCS `ashobi/henna/`, `ashobi/dance/`.
-> **Ticketing:** compose-at-send `/admin/invites` → `/invite/<token>` RSVP + QR → `/admin/check-in`. No public `#rsvp` / `/admin/rsvp`.
-> **Registry:** Monime only (soft goals); PAID only on `checkout_session.completed` webhook (+ return-URL verify backup). Sync: Admin → “Reset to official 3 gifts”.
+> **Ticketing:** compose-at-send `/admin/invites` → `/invite/<token>` RSVP + QR → `/admin/check-in`. Post-RSVP countdown → `/`; leave-before-RSVP confirm. No public `#rsvp` / `/admin/rsvp`.
+> **Registry:** Monime only (soft goals); pledge needs email **or** phone; PAID only on `checkout_session.completed` webhook (+ return-URL verify). Thank-you emails off unless `SEND_REGISTRY_THANK_YOU=true`. Sync: Admin → “Reset to official 3 gifts”.
 
 ## Stack
 - **Framework:** Next.js 16 (App Router) · `src/proxy.ts` (admin auth)
@@ -68,6 +68,7 @@ kisheku-invite/
 | `NEXT_PUBLIC_SHOW_GUEST_PHOTOS=true` | Always show Photos nav + teaser (default) |
 | `=false` | Hide from public invite |
 | `=auto` | Show from 7 days before `SITE_CONFIG.event.date` |
+| `SEND_REGISTRY_THANK_YOU=true` | Send Resend thank-you + couple alert on first PAID (default off) |
 
 ---
 

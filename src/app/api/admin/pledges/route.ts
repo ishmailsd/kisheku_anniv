@@ -56,7 +56,7 @@ export async function GET(req: NextRequest) {
       .filter(
         (p) =>
           p.guestName.toLowerCase().includes(needle) ||
-          p.guestEmail.toLowerCase().includes(needle) ||
+          (p.guestEmail ?? "").toLowerCase().includes(needle) ||
           (p.guestPhone ?? "").toLowerCase().includes(needle)
       )
       .slice(0, limit);

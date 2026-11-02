@@ -75,10 +75,38 @@ export async function sendPledgePaidEmails(pledgeId: string): Promise<{
     const gift = pledge.item.name;
     const amount = `Le ${pledge.amountSLL.toLocaleString()}`;
     const shares = `${pledge.slots} share${pledge.slots === 1 ? "" : "s"}`;
+    const guestEmail = pledge.guestEmail?.trim();
+
+    if (!guestEmail) {
+      // Phone-only pledge — couple alert only (if configured)
+      const alertTo = coupleTo();
+      if (alertTo) {
+        await resend.emails.send({
+          from,
+          to: alertTo,
+          subject: `Registry gift received — ${pledge.guestName}`,
+          text: [
+            `New paid contribution (no email on file):`,
+            ``,
+            `Guest: ${pledge.guestName}`,
+            pledge.guestPhone ? `Phone: ${pledge.guestPhone}` : null,
+            `Gift: ${gift}`,
+            `Amount: ${amount} (${shares})`,
+          ]
+            .filter(Boolean)
+            .join("\n"),
+        });
+      }
+      await db.pledge.update({
+        where: { id: pledge.id },
+        data: { thankYouSentAt: new Date() },
+      });
+      return { sent: true, skipped: "no_guest_email" };
+    }
 
     const guestResult = await resend.emails.send({
       from,
-      to: pledge.guestEmail,
+      to: guestEmail,
       subject: `Thank you — ${couple}`,
       text: [
         `Dear ${pledge.guestName},`,
@@ -108,7 +136,7 @@ export async function sendPledgePaidEmails(pledgeId: string): Promise<{
           `New paid contribution:`,
           ``,
           `Guest: ${pledge.guestName}`,
-          `Email: ${pledge.guestEmail}`,
+          guestEmail ? `Email: ${guestEmail}` : null,
           pledge.guestPhone ? `Phone: ${pledge.guestPhone}` : null,
           `Gift: ${gift}`,
           `Amount: ${amount} (${shares})`,

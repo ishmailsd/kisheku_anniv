@@ -11,33 +11,52 @@ import { resolveSharePriceLeones, SHARE_PRICE_LEONES } from "@/lib/registryCanon
  * Share price is Le 100 (resolveSharePriceLeones) — never bill the full goal as one share.
  *
  * Request: {
- *   itemId, guestName, guestEmail, guestPhone?, slots, notes?
+ *   itemId, guestName,
+ *   guestEmail?, guestPhone?,   // at least one required
+ *   slots, notes?
  * }
  * Response: { pledge: { id, amountSLL, amountUSD, slots, sharePriceSLL, status, … } }
+ *           | 400 { error }
  *
- * Frontend: PledgeModal.
+ * Frontend: PledgeModal — name required; email or phone (or both).
  */
 
-/** Enough for a full getaway goal (240 × Le 100) in one gift if desired. */
 const MAX_SHARES_PER_PLEDGE = 300;
 
-const schema = z.object({
-  itemId: z.string().min(1),
-  guestName: z.string().min(1).max(100),
-  guestEmail: z.string().email(),
-  guestPhone: z.string().max(25).optional(),
-  slots: z.coerce.number().int().min(1).max(MAX_SHARES_PER_PLEDGE),
-  notes: z.string().max(500).optional(),
-});
+const schema = z
+  .object({
+    itemId: z.string().min(1),
+    guestName: z.string().min(1).max(100),
+    guestEmail: z.union([z.string().email(), z.literal("")]).optional(),
+    guestPhone: z.string().max(25).optional(),
+    slots: z.coerce.number().int().min(1).max(MAX_SHARES_PER_PLEDGE),
+    notes: z.string().max(500).optional(),
+  })
+  .superRefine((data, ctx) => {
+    const email = data.guestEmail?.trim() ?? "";
+    const phone = data.guestPhone?.trim() ?? "";
+    if (!email && !phone) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Provide an email or phone number so we can reach you.",
+        path: ["guestEmail"],
+      });
+    }
+  });
 
 export async function POST(req: NextRequest) {
   try {
     const parsed = schema.safeParse(await req.json());
     if (!parsed.success) {
-      return NextResponse.json({ error: "Invalid pledge data." }, { status: 400 });
+      const msg =
+        parsed.error.issues.find((i) => i.message.includes("email or phone"))?.message ??
+        "Invalid pledge data.";
+      return NextResponse.json({ error: msg }, { status: 400 });
     }
 
     const data = parsed.data;
+    const guestEmail = data.guestEmail?.trim().toLowerCase() || null;
+    const guestPhone = data.guestPhone?.trim() || null;
 
     const item = await db.registryItem.findFirst({
       where: { id: data.itemId, isActive: true },
@@ -65,8 +84,8 @@ export async function POST(req: NextRequest) {
       data: {
         item: { connect: { id: item.id } },
         guestName: data.guestName.trim(),
-        guestEmail: data.guestEmail.trim().toLowerCase(),
-        guestPhone: data.guestPhone?.trim() || null,
+        guestEmail,
+        guestPhone,
         slots: data.slots,
         amountSLL,
         amountUSD,
@@ -98,7 +117,8 @@ export async function POST(req: NextRequest) {
         currency: pledge.currency,
         status: pledge.status,
         paymentMethod: pledge.paymentMethod,
-        /** Convenience for UI / Monime labeling */
+        guestEmail: pledge.guestEmail,
+        guestPhone: pledge.guestPhone,
         canonicalSharePrice: SHARE_PRICE_LEONES,
       },
     });
