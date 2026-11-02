@@ -106,7 +106,7 @@ export const JOURNEY_MILESTONES: JourneyMilestone[] = [
       },
       {
         label: "Kish's version",
-        text: "October 2018 when we met at the beach and just talked for hours. We'll agree to disagree but thankfully it all worked out in the end — and yes, it was absolutely worth the wait.",
+        text: "October 2018 when we met at the beach and just talked for hours. We'll agree to disagree but it all worked out in the end — and yes, it was absolutely worth the wait.",
       },
     ],
   },
@@ -114,7 +114,7 @@ export const JOURNEY_MILESTONES: JourneyMilestone[] = [
     year: "May 2025",
     title: "The Proposal",
     description:
-      "A phone call in May 2025 between our dads. A little unconventional, a little traditional, and a 100% us.",
+      "A conversation in May 2025 between our dads. A little unconventional, a little traditional, and a 100% us.",
   },
   {
     year: "2025",
