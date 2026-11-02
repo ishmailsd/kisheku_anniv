@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
 import { Plus, Pencil, Trash2, EyeOff, Eye } from "lucide-react";
@@ -62,20 +62,31 @@ export default function AdminRegistryPage() {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
   const [syncMsg, setSyncMsg] = useState("");
-  const [pendingPledges, setPendingPledges] = useState<
-    Array<{
-      id: string;
-      guestName: string;
-      guestEmail: string;
-      slots: number;
-      amountSLL: number;
-      amountUSD: number;
-      currency: string;
-      paymentMethod: string | null;
-      manualNote: string | null;
-      item: { name: string };
-    }>
-  >([]);
+  type PledgeRow = {
+    id: string;
+    guestName: string;
+    guestEmail: string;
+    guestPhone: string | null;
+    slots: number;
+    amountSLL: number;
+    amountUSD: number;
+    currency: string;
+    status: string;
+    paymentMethod: string | null;
+    manualNote: string | null;
+    notes: string | null;
+    createdAt: string;
+    item: { id: string; name: string };
+  };
+
+  const [pendingPledges, setPendingPledges] = useState<PledgeRow[]>([]);
+  const [contributions, setContributions] = useState<PledgeRow[]>([]);
+  const [contribStatus, setContribStatus] = useState<"all" | "PAID" | "PENDING" | "CANCELLED">(
+    "PAID"
+  );
+  const [contribItemId, setContribItemId] = useState<string>("all");
+  const [contribQ, setContribQ] = useState("");
+  const [contribLoading, setContribLoading] = useState(false);
 
   useEffect(() => setMounted(true), []);
 
@@ -95,9 +106,66 @@ export default function AdminRegistryPage() {
     }
   }, []);
 
+  const loadContributions = useCallback(
+    async (searchQ?: string) => {
+      setContribLoading(true);
+      try {
+        const params = new URLSearchParams();
+        if (contribStatus !== "all") params.set("status", contribStatus);
+        if (contribItemId !== "all") params.set("itemId", contribItemId);
+        const q = (searchQ ?? contribQ).trim();
+        if (q) params.set("q", q);
+        params.set("limit", "300");
+        const res = await fetch(`/api/admin/pledges?${params}`);
+        const json = await res.json();
+        setContributions(json.pledges ?? []);
+      } catch {
+        setContributions([]);
+      } finally {
+        setContribLoading(false);
+      }
+    },
+    [contribStatus, contribItemId, contribQ]
+  );
+
   useEffect(() => {
     load();
   }, [load]);
+
+  useEffect(() => {
+    const t = window.setTimeout(() => loadContributions(contribQ), 250);
+    return () => window.clearTimeout(t);
+  }, [loadContributions, contribQ]);
+
+  const contribTotals = useMemo(() => {
+    const paid = contributions.filter((p) => p.status === "PAID");
+    const le = paid.reduce((s, p) => s + (p.amountSLL || 0), 0);
+    return { count: paid.length, le, shown: contributions.length };
+  }, [contributions]);
+
+  function Chip({
+    active,
+    onClick,
+    children,
+  }: {
+    active: boolean;
+    onClick: () => void;
+    children: ReactNode;
+  }) {
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        className={
+          active
+            ? "rounded-full border border-amber-500/50 bg-amber-500/20 px-3 py-1 text-xs text-amber-200"
+            : "rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-amber-100/50 hover:border-white/20 hover:text-amber-100/70"
+        }
+      >
+        {children}
+      </button>
+    );
+  }
 
   useEffect(() => {
     document.body.style.overflow = modalOpen ? "hidden" : "";
@@ -233,7 +301,7 @@ export default function AdminRegistryPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status: "PAID" }),
     });
-    await load();
+    await Promise.all([load(), loadContributions()]);
   };
 
   const cancelPledge = async (id: string) => {
@@ -243,7 +311,7 @@ export default function AdminRegistryPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status: "CANCELLED" }),
     });
-    await load();
+    await Promise.all([load(), loadContributions()]);
   };
 
   const remove = async (item: AdminRegistryItem) => {
@@ -409,6 +477,126 @@ export default function AdminRegistryPage() {
           })}
         </div>
       )}
+
+      {/* Contributions ledger — who paid / pledged what for which gift */}
+      <section className="space-y-3 pt-4">
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h2 className="font-serif text-xl text-amber-200">Contributions</h2>
+            <p className="text-xs text-amber-100/40">
+              {contribStatus === "PAID"
+                ? `Paid: ${contribTotals.count} · Le ${contribTotals.le.toLocaleString()}`
+                : `Showing ${contribTotals.shown}`}
+            </p>
+          </div>
+          <button
+            type="button"
+            className="text-xs text-amber-300/80 underline"
+            onClick={() => loadContributions()}
+          >
+            Refresh
+          </button>
+        </div>
+
+        <div className="glass space-y-3 rounded-2xl p-4">
+          <div className="flex flex-wrap gap-2">
+            {(
+              [
+                { id: "PAID" as const, label: "Paid" },
+                { id: "PENDING" as const, label: "Pending" },
+                { id: "CANCELLED" as const, label: "Cancelled" },
+                { id: "all" as const, label: "All" },
+              ] as const
+            ).map((f) => (
+              <Chip
+                key={f.id}
+                active={contribStatus === f.id}
+                onClick={() => setContribStatus(f.id)}
+              >
+                {f.label}
+              </Chip>
+            ))}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Chip active={contribItemId === "all"} onClick={() => setContribItemId("all")}>
+              All gifts
+            </Chip>
+            {items.map((item) => (
+              <Chip
+                key={item.id}
+                active={contribItemId === item.id}
+                onClick={() => setContribItemId(item.id)}
+              >
+                {item.name}
+              </Chip>
+            ))}
+          </div>
+          <input
+            className="form-input max-w-md"
+            placeholder="Search name, email, phone…"
+            value={contribQ}
+            onChange={(e) => setContribQ(e.target.value)}
+          />
+        </div>
+
+        {contribLoading ? (
+          <p className="text-sm text-amber-100/40">Loading…</p>
+        ) : contributions.length === 0 ? (
+          <p className="text-sm text-amber-100/40">No contributions match these filters.</p>
+        ) : (
+          <div className="glass overflow-x-auto rounded-2xl">
+            <table className="w-full min-w-[720px] text-left text-sm">
+              <thead>
+                <tr className="border-b border-white/10 text-[11px] uppercase tracking-widest text-amber-100/40">
+                  <th className="px-3 py-3">Guest</th>
+                  <th className="px-3 py-3">Gift</th>
+                  <th className="px-3 py-3">Shares</th>
+                  <th className="px-3 py-3">Amount</th>
+                  <th className="px-3 py-3">Status</th>
+                  <th className="px-3 py-3">Date</th>
+                </tr>
+              </thead>
+              <tbody>
+                {contributions.map((p) => (
+                  <tr key={p.id} className="border-b border-white/5 text-amber-100/70">
+                    <td className="px-3 py-2.5">
+                      <div className="text-amber-100">{p.guestName}</div>
+                      <div className="text-xs text-amber-100/35">{p.guestEmail}</div>
+                      {p.guestPhone && (
+                        <div className="text-xs text-amber-100/35">{p.guestPhone}</div>
+                      )}
+                    </td>
+                    <td className="px-3 py-2.5 text-amber-100/80">{p.item.name}</td>
+                    <td className="px-3 py-2.5">{p.slots}</td>
+                    <td className="px-3 py-2.5">Le {p.amountSLL.toLocaleString()}</td>
+                    <td className="px-3 py-2.5">
+                      <span
+                        className={cn(
+                          "rounded-full border px-2 py-0.5 text-[11px]",
+                          p.status === "PAID"
+                            ? "border-amber-500/40 bg-amber-500/15 text-amber-200"
+                            : p.status === "PENDING"
+                              ? "border-white/15 bg-white/5 text-amber-100/55"
+                              : "border-white/10 text-amber-100/35"
+                        )}
+                      >
+                        {p.status}
+                      </span>
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-2.5 text-xs text-amber-100/40">
+                      {new Date(p.createdAt).toLocaleDateString("en-GB", {
+                        day: "numeric",
+                        month: "short",
+                        year: "numeric",
+                      })}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
 
       {/* Pending pledges — confirm stuck Monime payments if webhook/return missed */}
       <section className="space-y-3 pt-4">
