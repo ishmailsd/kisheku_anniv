@@ -49,11 +49,23 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
     email = d.email?.trim().toLowerCase() || null;
   }
 
+  const nextSeatsAllowed = d.seatsAllowed ?? existing.seatsAllowed;
+  // Keep claimed seats coherent if admin shrinks the party size
+  let seatsClaimed: number | null | undefined = undefined;
+  if (
+    d.seatsAllowed !== undefined &&
+    existing.seatsClaimed != null &&
+    existing.seatsClaimed > nextSeatsAllowed
+  ) {
+    seatsClaimed = nextSeatsAllowed;
+  }
+
   const party = await db.inviteParty.update({
     where: { id },
     data: {
       displayName: d.displayName?.trim() ?? undefined,
       seatsAllowed: d.seatsAllowed ?? undefined,
+      ...(seatsClaimed !== undefined ? { seatsClaimed } : {}),
       phone,
       email,
       tableNumber:

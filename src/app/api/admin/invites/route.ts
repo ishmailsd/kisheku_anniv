@@ -15,10 +15,11 @@ import { normalizePhone } from "@/lib/utils";
  *   Response: { invites: [...] } newest first
  *
  * POST /api/admin/invites  — compose at send time
- *   Request: { displayName, seatsAllowed, phone?, email?, tableNumber?, tableNotes? }
+ *   Request: { displayName, seatsAllowed, phone?, email?, tableNumber?, tableNotes?, forceDuplicate? }
  *   Response: { invite, inviteUrl, whatsappUrl }
+ *           | 409 { error, code: "DUPLICATE_CONTACT", matches: [...] }  (unless forceDuplicate)
  *
- * Frontend: /admin/invites Compose form → Open WhatsApp.
+ * Frontend: Compose → on 409 show Resend / Edit / Create anyway.
  */
 
 const createSchema = z.object({
@@ -28,6 +29,8 @@ const createSchema = z.object({
   email: z.string().email().optional().or(z.literal("")),
   tableNumber: z.string().max(40).optional().or(z.literal("")),
   tableNotes: z.string().max(200).optional().or(z.literal("")),
+  /** Soft duplicate: without this, matching phone/email returns 409 */
+  forceDuplicate: z.boolean().optional(),
 });
 
 function shapeAdmin(party: {
@@ -83,6 +86,33 @@ export async function POST(req: NextRequest) {
   const phoneRaw = d.phone?.trim() || "";
   const phone = phoneRaw ? normalizePhone(phoneRaw) || phoneRaw : null;
   const email = d.email?.trim().toLowerCase() || null;
+
+  if (!d.forceDuplicate && (phone || email)) {
+    const or: { phone?: string; email?: string }[] = [];
+    if (phone) {
+      or.push({ phone });
+      // Also catch an un-normalized twin if someone typed the same digits differently
+      if (phoneRaw && phoneRaw !== phone) or.push({ phone: phoneRaw });
+    }
+    if (email) or.push({ email });
+
+    const matches = await db.inviteParty.findMany({
+      where: { OR: or },
+      orderBy: { createdAt: "desc" },
+      take: 10,
+    });
+
+    if (matches.length > 0) {
+      return NextResponse.json(
+        {
+          error: "An invite already exists for this phone or email.",
+          code: "DUPLICATE_CONTACT",
+          matches: matches.map(shapeAdmin),
+        },
+        { status: 409 }
+      );
+    }
+  }
 
   let token = generateInviteToken();
   for (let i = 0; i < 5; i++) {
