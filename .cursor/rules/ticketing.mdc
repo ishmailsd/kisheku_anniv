@@ -9,7 +9,7 @@ alwaysApply: true
 - **Compose at send time:** `/admin/invites` → POST `/api/admin/invites` → `wa.me` with `/invite/<token>`. Do not require a pre-loaded guest list. Optional “Pick from contacts” via Contact Picker API (Chrome Android); iPhone must type/paste — WebKit does not expose contacts to the web.
 - **Guest:** `/invite/[token]` RSVP; attending=yes shows ticket QR (same URL). No OTP. Page links to `/` + `#details` / `#registry`; successful load stores token in `localStorage` (`kisheku_invite_token`) so homepage nav can show “Your ticket”.
 - **Resend:** Same token — Admin → Invites → WhatsApp icon or Copy link. Do not mint a new party/token to resend.
-- **Door:** `/admin/check-in` — lookup + confirm via `/api/admin/invites/check-in`. Partial check-in supported (`checkedInCount`).
+- **Door:** `/admin/check-in` — lookup + confirm via `/api/admin/invites/check-in`. Partial check-in supported (`checkedInCount`). Guest ticket page has **Copy ticket link**; check-in has **Paste & look up** (iPhone-friendly — phone camera on QR opens the invite URL instead of door check-in).
 - **Seating:** `tableNumber` / `tableNotes` on the party; chart on `/admin/invites`. Table photo QR (`/admin/qr` → `/guest-photos?table=N`) is unrelated to entry tickets.
 - **No public homepage RSVP** — replies are invite-only. `POST /api/rsvp` returns 410. Do not add `/admin/rsvp`; list replies on `/admin/invites`. Dashboard invite counts read `InviteParty` only. Legacy `Rsvp` collection may still exist unused.
 - **Ushers (Approach A):** `USHER_EMAIL` + `USHER_PASSWORD_HASH` on Vercel. Same `/admin/login`; JWT `role=usher` → `/admin/check-in` only (proxy + API `requireStaffSession` / `requireFullAdmin`).
